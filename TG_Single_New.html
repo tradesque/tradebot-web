@@ -223,6 +223,7 @@
                 <label for="stopLossMode">停損模式</label>
                 <select id="stopLossMode" onchange="toggleStopLossMode()">
                     <option value="none">ATR停損</option>
+                    <option value="atr_breakeven">ATR停損＋保本</option>
                     <option value="breakeven">保本停損</option>
                     <option value="trailing">移動停損</option>
                     <option value="preserve_trailing">保本+移動停損</option>
@@ -232,12 +233,12 @@
 
             <div id="breakevenInputs" style="display: none;">
                 <div class="form-group">
-                    <label for="breakevenActivationR">保本啟動R數</label>
+                    <label for="breakevenActivationR">保本條件（R數）</label>
                     <input type="number" id="breakevenActivationR" placeholder="如：2" step="0.1" min="0.1">
                     <div class="price-type-info">達到此R數時觸發保本停損調整</div>
                 </div>
                 <div class="form-group">
-                    <label for="breakevenR">保本R數</label>
+                    <label for="breakevenR">保本條件滿足後的出場R數</label>
                     <input type="number" id="breakevenR" placeholder="如：0.4" step="0.1" min="0">
                     <div class="price-type-info">停損將調整至此R數位置（0表示成本價）</div>
                 </div>
@@ -364,7 +365,7 @@
             takeProfitInput.style.display = 'none';
 
             // 根據模式顯示對應的輸入區域
-            if (mode === 'breakeven' || mode === 'preserve_trailing') {
+            if (mode === 'atr_breakeven' || mode === 'breakeven' || mode === 'preserve_trailing') {
                 breakevenInputs.style.display = 'block';
             }
 
@@ -377,12 +378,12 @@
             }
 
             // 顯示通用TP欄位（ATR/保本/移動/保本+移動模式）
-            if (mode === 'none' || mode === 'breakeven' || mode === 'trailing' || mode === 'preserve_trailing') {
+            if (mode === 'none' || mode === 'atr_breakeven' || mode === 'breakeven' || mode === 'trailing' || mode === 'preserve_trailing') {
                 takeProfitInput.style.display = 'block';
             }
 
-            // 加碼功能只在ATR停損模式可用
-            if (mode === 'none') {
+            // 純 ATR 與 ATR+保本皆可使用加碼。
+            if (mode === 'none' || mode === 'atr_breakeven') {
                 // ATR停損模式：啟用加碼選項
                 enableScalingCheckbox.disabled = false;
                 scalingHint.style.display = 'none';
@@ -515,7 +516,7 @@
             }
 
             // 停損模式驗證
-            if (stopLossMode === 'breakeven' || stopLossMode === 'preserve_trailing') {
+            if (stopLossMode === 'atr_breakeven' || stopLossMode === 'breakeven' || stopLossMode === 'preserve_trailing') {
                 const breakevenActivationR = parseFloat(document.getElementById('breakevenActivationR').value);
                 const breakevenR = parseFloat(document.getElementById('breakevenR').value);
                 if (!breakevenActivationR || breakevenActivationR <= 0) {
@@ -600,8 +601,10 @@
                 enableScaling: document.getElementById('enableScaling').checked
             };
 
+            formData.enableATRBreakeven = stopLossMode === 'atr_breakeven' ? 'true' : 'false';
+
             // 根據停損模式加入相關參數
-            if (stopLossMode === 'breakeven' || stopLossMode === 'preserve_trailing') {
+            if (stopLossMode === 'atr_breakeven' || stopLossMode === 'breakeven' || stopLossMode === 'preserve_trailing') {
                 formData.enableBreakeven = 'true';
                 formData.breakevenActivationR = document.getElementById('breakevenActivationR').value;
                 formData.breakevenR = document.getElementById('breakevenR').value;

@@ -185,6 +185,7 @@
             <label for="stopLossMode">停損模式</label>
             <select id="stopLossMode" onchange="toggleStopLossMode()">
                 <option value="none">ATR停損</option>
+                <option value="atr_breakeven">ATR停損＋保本</option>
                 <option value="breakeven">保本停損</option>
                 <option value="trailing">移動停損</option>
                 <option value="preserve_trailing">保本+移動停損</option>
@@ -194,11 +195,11 @@
 
         <div id="breakevenInputs" style="display: none;">
             <div class="form-group">
-                <label for="breakevenActivationR">保本啟動R數</label>
+                <label for="breakevenActivationR">保本條件（R數）</label>
                 <input type="number" id="breakevenActivationR" placeholder="如：2" step="0.1" min="0.1">
             </div>
             <div class="form-group">
-                <label for="breakevenR">保本R數</label>
+                <label for="breakevenR">保本條件滿足後的出場R數</label>
                 <input type="number" id="breakevenR" placeholder="如：0.4" step="0.1" min="0">
             </div>
         </div>
@@ -270,6 +271,7 @@
                 period: urlParams.get('period') || '',
                 enableScaling: urlParams.get('enableScaling') || '',
                 plannedQuantity: urlParams.get('plannedQuantity') || '',
+                enableATRBreakeven: urlParams.get('enableATRBreakeven') || 'false',
                 enableBreakeven: urlParams.get('enableBreakeven') || 'false',
                 breakevenActivationR: urlParams.get('breakevenActivationR') || '',
                 breakevenR: urlParams.get('breakevenR') || '',
@@ -299,11 +301,14 @@
 
             // 設定停損模式
             const enableBreakeven = orderData.enableBreakeven === 'true';
+            const enableATRBreakeven = orderData.enableATRBreakeven === 'true';
             const enableTrailing = orderData.enableTrailing === 'true';
             const enableFixedR = orderData.enableFixedR === 'true';
 
             let stopLossMode = 'none';
-            if (enableFixedR) {
+            if (enableATRBreakeven) {
+                stopLossMode = 'atr_breakeven';
+            } else if (enableFixedR) {
                 stopLossMode = 'fixed_r';
             } else if (enableBreakeven && enableTrailing) {
                 stopLossMode = 'preserve_trailing';
@@ -346,7 +351,7 @@
             fixedRInputs.style.display = 'none';
             takeProfitInput.style.display = 'none';
 
-            if (mode === 'breakeven' || mode === 'preserve_trailing') {
+            if (mode === 'atr_breakeven' || mode === 'breakeven' || mode === 'preserve_trailing') {
                 breakevenInputs.style.display = 'block';
             }
 
@@ -359,12 +364,12 @@
             }
 
             // 顯示通用TP欄位（ATR/保本/移動/保本+移動模式）
-            if (mode === 'none' || mode === 'breakeven' || mode === 'trailing' || mode === 'preserve_trailing') {
+            if (mode === 'none' || mode === 'atr_breakeven' || mode === 'breakeven' || mode === 'trailing' || mode === 'preserve_trailing') {
                 takeProfitInput.style.display = 'block';
             }
 
             // 加碼功能只在ATR停損模式可用
-            if (mode === 'none') {
+            if (mode === 'none' || mode === 'atr_breakeven') {
                 // ATR停損模式：啟用加碼選項
                 enableScalingSelect.disabled = false;
                 scalingHint.style.display = 'none';
@@ -422,6 +427,7 @@
 
             // 停損模式驗證
             let enableBreakeven = 'false';
+            let enableATRBreakeven = stopLossMode === 'atr_breakeven' ? 'true' : 'false';
             let breakevenActivationR = '0';
             let breakevenR = '0';
             let enableTrailing = 'false';
@@ -431,7 +437,7 @@
             let fixedR = '0';
             let fixedStopLossR = '-1';
 
-            if (stopLossMode === 'breakeven' || stopLossMode === 'preserve_trailing') {
+            if (stopLossMode === 'atr_breakeven' || stopLossMode === 'breakeven' || stopLossMode === 'preserve_trailing') {
                 enableBreakeven = 'true';
                 breakevenActivationR = document.getElementById('breakevenActivationR').value;
                 breakevenR = document.getElementById('breakevenR').value;
@@ -494,7 +500,8 @@
             }
 
             let stopLossModeText = 'ATR停損';
-            if (stopLossMode === 'breakeven') stopLossModeText = '保本停損';
+            if (stopLossMode === 'atr_breakeven') stopLossModeText = 'ATR停損＋保本';
+            else if (stopLossMode === 'breakeven') stopLossModeText = '保本停損';
             else if (stopLossMode === 'trailing') stopLossModeText = '移動停損';
             else if (stopLossMode === 'preserve_trailing') stopLossModeText = '保本+移動停損';
             else if (stopLossMode === 'fixed_r') stopLossModeText = '固定R停損';
@@ -508,7 +515,7 @@
                 const stopLossParam = stopLossType === 'percent'
                     ? `stopLossPercent=${stopLossPercent}`
                     : `stopLossPrice=${stopLossPrice}`;
-                const data = `id=${orderData.id}&targetPrice=${targetPrice}&stopLossType=${stopLossType}&${stopLossParam}&adjustATR=${adjustATR}&leverage=${leverage}&period=${period}&enableScaling=${enableScaling}&enableBreakeven=${enableBreakeven}&breakevenActivationR=${breakevenActivationR}&breakevenR=${breakevenR}&enableTrailing=${enableTrailing}&trailingActivationR=${trailingActivationR}&trailingCallbackR=${trailingCallbackR}&enableFixedR=${enableFixedR}&fixedR=${fixedR}&fixedStopLossR=${fixedStopLossR}&takeProfitR=${takeProfitR}`;
+                const data = `id=${orderData.id}&targetPrice=${targetPrice}&stopLossType=${stopLossType}&${stopLossParam}&adjustATR=${adjustATR}&leverage=${leverage}&period=${period}&enableScaling=${enableScaling}&enableATRBreakeven=${enableATRBreakeven}&enableBreakeven=${enableBreakeven}&breakevenActivationR=${breakevenActivationR}&breakevenR=${breakevenR}&enableTrailing=${enableTrailing}&trailingActivationR=${trailingActivationR}&trailingCallbackR=${trailingCallbackR}&enableFixedR=${enableFixedR}&fixedR=${fixedR}&fixedStopLossR=${fixedStopLossR}&takeProfitR=${takeProfitR}`;
                 tg.sendData(data);
             }
         }
