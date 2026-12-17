@@ -257,6 +257,11 @@
                 </div>
             </div>
 
+            <div class="form-group">
+                <label><input type="checkbox" id="cancelEntryOnATR"> 啟用 ATR 收線撤單（僅未成交掛單）</label>
+                <div class="price-type-info">每根已收盤 K 線：多單掛單價低於 close − ATR × 倍數、空單高於 close ＋ ATR × 倍數時取消；沿用上方週期與 ATR 倍數。</div>
+            </div>
+
             <!-- 通用TP欄位（適用於ATR/保本/移動/保本+移動模式） -->
             <div id="takeProfitInput" style="display: none;">
                 <div class="form-group">
@@ -598,6 +603,7 @@
                 stopLossPercent: document.getElementById('stopLossPercent').value,
                 adjustATR: document.getElementById('adjustATR').value,
                 leverage: document.getElementById('leverage').value,
+                cancelEntryOnATR: document.getElementById('cancelEntryOnATR').checked,
                 enableScaling: document.getElementById('enableScaling').checked
             };
 
@@ -666,6 +672,7 @@
                 stopLossPercent: document.getElementById('stopLossPercent').value,
                 adjustATR: document.getElementById('adjustATR').value,
                 leverage: document.getElementById('leverage').value,
+                cancelEntryOnATR: document.getElementById('cancelEntryOnATR').checked,
                 enableScaling: document.getElementById('enableScaling').checked,
                 stopLossMode: document.getElementById('stopLossMode').value,
                 breakevenActivationR: document.getElementById('breakevenActivationR').value,
@@ -697,6 +704,7 @@
                 document.getElementById('adjustATR').value = formData.adjustATR || '2.0';
                 document.getElementById('leverage').value = formData.leverage || '10';
                 document.getElementById('enableScaling').checked = formData.enableScaling || false;
+                document.getElementById('cancelEntryOnATR').checked = formData.cancelEntryOnATR || false;
                 document.getElementById('stopLossMode').value = formData.stopLossMode || 'none';
                 document.getElementById('breakevenActivationR').value = formData.breakevenActivationR || '';
                 document.getElementById('breakevenR').value = formData.breakevenR || '';

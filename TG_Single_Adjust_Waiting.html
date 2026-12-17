@@ -171,6 +171,11 @@
         </div>
         
         <div class="form-group">
+            <label><input type="checkbox" id="cancelEntryOnATR"> 啟用 ATR 收線撤單（僅未成交掛單）</label>
+            <p>每根已收盤 K 線：多單掛單價低於 close − ATR × 倍數、空單高於 close ＋ ATR × 倍數時取消；沿用所選週期與 ATR 倍數。</p>
+        </div>
+
+        <div class="form-group">
             <label for="enableScaling">加碼設定</label>
             <select id="enableScaling">
                 <option value="false">停用加碼</option>
@@ -270,6 +275,7 @@
                 leverage: urlParams.get('leverage') || '',
                 period: urlParams.get('period') || '',
                 enableScaling: urlParams.get('enableScaling') || '',
+                cancelEntryOnATR: urlParams.get('cancelEntryOnATR') || 'false',
                 plannedQuantity: urlParams.get('plannedQuantity') || '',
                 enableATRBreakeven: urlParams.get('enableATRBreakeven') || 'false',
                 enableBreakeven: urlParams.get('enableBreakeven') || 'false',
@@ -298,6 +304,7 @@
             document.getElementById('leverage').value = orderData.leverage;
             document.getElementById('period').value = orderData.period;
             document.getElementById('enableScaling').value = orderData.enableScaling;
+            document.getElementById('cancelEntryOnATR').checked = orderData.cancelEntryOnATR === 'true';
 
             // 設定停損模式
             const enableBreakeven = orderData.enableBreakeven === 'true';
@@ -509,13 +516,13 @@
             const stopLossText = stopLossType === 'percent'
                 ? `${stopLossPercent}%（換算價格約 ${Number(stopLoss.toFixed(8))}）`
                 : stopLossPrice;
-            const confirmMessage = `確認修改掛單參數？\n目標價格: ${targetPrice}\n停損: ${stopLossText}\nATR倍數: ${adjustATR}\n槓桿: ${leverage}x\n週期: ${period}\n加碼: ${enableScaling === 'true' ? '啟用' : '停用'}\n停損模式: ${stopLossModeText}${takeProfitR > 0 ? '\nTP: ' + takeProfitR + 'R' : ''}`;
+            const confirmMessage = `確認修改掛單參數？\n目標價格: ${targetPrice}\n停損: ${stopLossText}\nATR倍數: ${adjustATR}\n槓桿: ${leverage}x\n週期: ${period}\n加碼: ${enableScaling === 'true' ? '啟用' : '停用'}\nATR 收線撤單: ${document.getElementById('cancelEntryOnATR').checked ? '啟用' : '停用'}\n停損模式: ${stopLossModeText}${takeProfitR > 0 ? '\nTP: ' + takeProfitR + 'R' : ''}`;
 
             if (confirm(confirmMessage)) {
                 const stopLossParam = stopLossType === 'percent'
                     ? `stopLossPercent=${stopLossPercent}`
                     : `stopLossPrice=${stopLossPrice}`;
-                const data = `id=${orderData.id}&targetPrice=${targetPrice}&stopLossType=${stopLossType}&${stopLossParam}&adjustATR=${adjustATR}&leverage=${leverage}&period=${period}&enableScaling=${enableScaling}&enableATRBreakeven=${enableATRBreakeven}&enableBreakeven=${enableBreakeven}&breakevenActivationR=${breakevenActivationR}&breakevenR=${breakevenR}&enableTrailing=${enableTrailing}&trailingActivationR=${trailingActivationR}&trailingCallbackR=${trailingCallbackR}&enableFixedR=${enableFixedR}&fixedR=${fixedR}&fixedStopLossR=${fixedStopLossR}&takeProfitR=${takeProfitR}`;
+                const data = `id=${orderData.id}&targetPrice=${targetPrice}&stopLossType=${stopLossType}&${stopLossParam}&adjustATR=${adjustATR}&leverage=${leverage}&period=${period}&enableScaling=${enableScaling}&cancelEntryOnATR=${document.getElementById('cancelEntryOnATR').checked}&enableATRBreakeven=${enableATRBreakeven}&enableBreakeven=${enableBreakeven}&breakevenActivationR=${breakevenActivationR}&breakevenR=${breakevenR}&enableTrailing=${enableTrailing}&trailingActivationR=${trailingActivationR}&trailingCallbackR=${trailingCallbackR}&enableFixedR=${enableFixedR}&fixedR=${fixedR}&fixedStopLossR=${fixedStopLossR}&takeProfitR=${takeProfitR}`;
                 tg.sendData(data);
             }
         }
