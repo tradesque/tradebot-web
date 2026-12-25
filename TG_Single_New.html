@@ -269,6 +269,11 @@
                     <input type="number" id="takeProfitR" placeholder="如：5（可選，0表示不設定）" step="0.1" min="0" value="0">
                     <div class="price-type-info">達到此R數時自動獲利了結（0表示不設定TP，僅依靠停損模式）</div>
                 </div>
+                <div class="form-group" id="tpPercentGroup" style="display: none;">
+                    <label for="takeProfitPercent">達標停利比例 (%)</label>
+                    <input type="number" id="takeProfitPercent" value="100" min="0" max="100" step="any" placeholder="如：30">
+                    <small id="tpRemainder" aria-live="polite"></small>
+                </div>
             </div>
 
             <div id="fixedRInputs" style="display: none;">
@@ -355,6 +360,7 @@
         }
 
         function toggleStopLossMode() {
+            updateTpPercent();
             const mode = document.getElementById('stopLossMode').value;
             const breakevenInputs = document.getElementById('breakevenInputs');
             const trailingInputs = document.getElementById('trailingInputs');
@@ -469,7 +475,27 @@
             return isValid;
         }
 
+        function updateTpPercent() {
+            const enabled = ['none', 'atr_breakeven'].includes(document.getElementById('stopLossMode').value) && Number(document.getElementById('takeProfitR').value) > 0;
+            const input = document.getElementById('takeProfitPercent');
+            input.disabled = !enabled;
+            document.getElementById('tpPercentGroup').style.display = enabled ? 'block' : 'none';
+            const percent = enabled ? Number(input.value) : 100;
+            const valid = percent > 0 && percent <= 100;
+            document.getElementById('tpRemainder').textContent = !valid
+                ? '請輸入大於 0 且不超過 100 的比例'
+                : percent === 100 ? '達標時全部停利' : `剩餘 ${Number((100 - percent).toFixed(8))}% 由 ATR 停損管理`;
+            return valid;
+        }
+
+        document.getElementById('takeProfitR').addEventListener('input', updateTpPercent);
+        document.getElementById('takeProfitPercent').addEventListener('input', updateTpPercent);
+
         function validateForm() {
+            if (!updateTpPercent()) {
+                alert('停利比例必須大於 0 且不超過 100%');
+                return false;
+            }
             const symbol = document.getElementById('symbol').value.trim();
             const period = document.getElementById('period').value;
             const direction = document.getElementById('direction').value;
@@ -644,6 +670,8 @@
             }
 
             // 將表單資料轉換為字串格式，類似現有的多空單格式
+            const tpPercent = document.getElementById('takeProfitPercent');
+            if (!tpPercent.disabled) formData.takeProfitPercent = tpPercent.value;
             const dataString = Object.entries(formData)
                 .map(([key, value]) => `${key}=${encodeURIComponent(value)}`)
                 .join('&');
@@ -681,6 +709,7 @@
                 trailingCallbackR: document.getElementById('trailingCallbackR').value,
                 fixedR: document.getElementById('fixedR').value,
                 fixedStopLossR: document.getElementById('fixedStopLossR').value,
+                takeProfitPercent: document.getElementById('takeProfitPercent').value,
                 takeProfitR: document.getElementById('takeProfitR').value
             };
             localStorage.setItem('singleOrderForm', JSON.stringify(formData));
@@ -712,6 +741,7 @@
                 document.getElementById('trailingCallbackR').value = formData.trailingCallbackR || '';
                 document.getElementById('fixedR').value = formData.fixedR || '';
                 document.getElementById('fixedStopLossR').value = formData.fixedStopLossR || '-1';
+                document.getElementById('takeProfitPercent').value = formData.takeProfitPercent || '100';
                 document.getElementById('takeProfitR').value = formData.takeProfitR || '0';
 
                 // 觸發相關的更新邏輯

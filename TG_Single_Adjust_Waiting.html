@@ -240,6 +240,11 @@
                 <input type="number" id="takeProfitR" placeholder="如：5（可選，0表示不設定）" step="0.1" min="0" value="0">
                 <div style="font-size: 12px; color: var(--tg-theme-hint-color, #999999); margin-top: 5px;">達到此R數時自動獲利了結（0表示不設定TP）</div>
             </div>
+            <div class="form-group" id="tpPercentGroup" style="display: none;">
+                <label for="takeProfitPercent">達標停利比例 (%)</label>
+                <input type="number" id="takeProfitPercent" value="100" min="0" max="100" step="any" placeholder="如：30">
+                <small id="tpRemainder" aria-live="polite"></small>
+            </div>
         </div>
 
         <!-- 操作按鈕 -->
@@ -332,6 +337,7 @@
             document.getElementById('trailingCallbackR').value = orderData.trailingCallbackR;
             document.getElementById('fixedR').value = orderData.fixedR;
             document.getElementById('fixedStopLossR').value = orderData.fixedStopLossR;
+            document.getElementById('takeProfitPercent').value = urlParams.get('takeProfitPercent') || '100';
             document.getElementById('takeProfitR').value = orderData.takeProfitR;
 
             toggleStopLossInput();
@@ -345,6 +351,7 @@
         }
 
         function toggleStopLossMode() {
+            updateTpPercent();
             const mode = document.getElementById('stopLossMode').value;
             const breakevenInputs = document.getElementById('breakevenInputs');
             const trailingInputs = document.getElementById('trailingInputs');
@@ -388,7 +395,27 @@
             }
         }
         
+        function updateTpPercent() {
+            const enabled = ['none', 'atr_breakeven'].includes(document.getElementById('stopLossMode').value) && Number(document.getElementById('takeProfitR').value) > 0;
+            const input = document.getElementById('takeProfitPercent');
+            input.disabled = !enabled;
+            document.getElementById('tpPercentGroup').style.display = enabled ? 'block' : 'none';
+            const percent = enabled ? Number(input.value) : 100;
+            const valid = percent > 0 && percent <= 100;
+            document.getElementById('tpRemainder').textContent = !valid
+                ? '請輸入大於 0 且不超過 100 的比例'
+                : percent === 100 ? '達標時全部停利' : `剩餘 ${Number((100 - percent).toFixed(8))}% 由 ATR 停損管理`;
+            return valid;
+        }
+
+        document.getElementById('takeProfitR').addEventListener('input', updateTpPercent);
+        document.getElementById('takeProfitPercent').addEventListener('input', updateTpPercent);
+
         function submitModification() {
+            if (!updateTpPercent()) {
+                alert('停利比例必須大於 0 且不超過 100%');
+                return false;
+            }
             const targetPrice = document.getElementById('targetPrice').value;
             const stopLossType = document.getElementById('stopLossType').value;
             const stopLossPrice = document.getElementById('stopLossPrice').value;
@@ -516,13 +543,13 @@
             const stopLossText = stopLossType === 'percent'
                 ? `${stopLossPercent}%（換算價格約 ${Number(stopLoss.toFixed(8))}）`
                 : stopLossPrice;
-            const confirmMessage = `確認修改掛單參數？\n目標價格: ${targetPrice}\n停損: ${stopLossText}\nATR倍數: ${adjustATR}\n槓桿: ${leverage}x\n週期: ${period}\n加碼: ${enableScaling === 'true' ? '啟用' : '停用'}\nATR 收線撤單: ${document.getElementById('cancelEntryOnATR').checked ? '啟用' : '停用'}\n停損模式: ${stopLossModeText}${takeProfitR > 0 ? '\nTP: ' + takeProfitR + 'R' : ''}`;
+            const confirmMessage = `確認修改掛單參數？\n目標價格: ${targetPrice}\n停損: ${stopLossText}\nATR倍數: ${adjustATR}\n槓桿: ${leverage}x\n週期: ${period}\n加碼: ${enableScaling === 'true' ? '啟用' : '停用'}\nATR 收線撤單: ${document.getElementById('cancelEntryOnATR').checked ? '啟用' : '停用'}\n停損模式: ${stopLossModeText}${takeProfitR > 0 ? '\nTP: ' + takeProfitR + 'R' + (document.getElementById('takeProfitPercent').disabled ? '' : ' 停利 ' + document.getElementById('takeProfitPercent').value + '%') : ''}`;
 
             if (confirm(confirmMessage)) {
                 const stopLossParam = stopLossType === 'percent'
                     ? `stopLossPercent=${stopLossPercent}`
                     : `stopLossPrice=${stopLossPrice}`;
-                const data = `id=${orderData.id}&targetPrice=${targetPrice}&stopLossType=${stopLossType}&${stopLossParam}&adjustATR=${adjustATR}&leverage=${leverage}&period=${period}&enableScaling=${enableScaling}&cancelEntryOnATR=${document.getElementById('cancelEntryOnATR').checked}&enableATRBreakeven=${enableATRBreakeven}&enableBreakeven=${enableBreakeven}&breakevenActivationR=${breakevenActivationR}&breakevenR=${breakevenR}&enableTrailing=${enableTrailing}&trailingActivationR=${trailingActivationR}&trailingCallbackR=${trailingCallbackR}&enableFixedR=${enableFixedR}&fixedR=${fixedR}&fixedStopLossR=${fixedStopLossR}&takeProfitR=${takeProfitR}`;
+                const data = `id=${orderData.id}&targetPrice=${targetPrice}&stopLossType=${stopLossType}&${stopLossParam}&adjustATR=${adjustATR}&leverage=${leverage}&period=${period}&enableScaling=${enableScaling}&cancelEntryOnATR=${document.getElementById('cancelEntryOnATR').checked}&enableATRBreakeven=${enableATRBreakeven}&enableBreakeven=${enableBreakeven}&breakevenActivationR=${breakevenActivationR}&breakevenR=${breakevenR}&enableTrailing=${enableTrailing}&trailingActivationR=${trailingActivationR}&trailingCallbackR=${trailingCallbackR}&enableFixedR=${enableFixedR}&fixedR=${fixedR}&fixedStopLossR=${fixedStopLossR}&takeProfitR=${takeProfitR}&takeProfitPercent=${document.getElementById('takeProfitPercent').disabled ? 100 : document.getElementById('takeProfitPercent').value}`;
                 tg.sendData(data);
             }
         }
