@@ -1,0 +1,64 @@
+// Keep the existing forms and their validation in isolated documents.
+window.Telegram = {WebApp: {
+  ready() {}, expand() {}, sendData(raw) { parent.submitForm(raw, window) }
+}}
+
+document.addEventListener('DOMContentLoaded', async () => {
+  for (const input of document.querySelectorAll('input[type=number]')) {
+    if (input.id !== 'fixedStopLossR') input.inputMode = 'decimal'
+  }
+  document.addEventListener('submit', e => e.preventDefault())
+  const symbol = document.querySelector('#symbol')
+  if (!symbol) {
+    const leverage = document.querySelector("select#leverage")
+    const value = parent.formParams().leverage
+    if (leverage && value && ![...leverage.options].some(o => o.value === String(value))) {
+      leverage.add(new Option(value + "x", value))
+    }
+    return
+  }
+  for (const id of ["orderPrice", "stopLossPrice", "stopLossPercent"]) {
+    document.getElementById(id).addEventListener("input", updateValidationInfo)
+  }
+  symbol.autocapitalize = 'characters'
+  const output = document.createElement('output')
+  symbol.after(output)
+  const list = document.createElement('datalist')
+  list.id = 'symbols'
+  symbol.after(list)
+  symbol.setAttribute('list', list.id)
+  const name = () => symbol.value.trim().toUpperCase()
+  symbol.oninput = () => { output.textContent = '' }
+  const markets = new Set()
+  let running = false
+  async function update() {
+    const code = name()
+    if (running || document.hidden || window.frameElement.hidden) return
+    if (!code || !markets.has(code)) {
+      output.textContent = code ? '請確認標的代號' : ''
+      return
+    }
+    running = true
+    try {
+      const result = await parent.api('quote?symbol=' + encodeURIComponent(code))
+      if (code === name()) output.textContent = code + 'USDT  ·  ' + result.price
+    } catch {
+      output.textContent = '報價暫不可用'
+    } finally { running = false }
+  }
+  try {
+    const names = await parent.loadSymbols()
+    for (const name of names) {
+      markets.add(name)
+      list.append(new Option(name, name))
+    }
+    let debounce
+    symbol.addEventListener('input', () => {
+      clearTimeout(debounce)
+      debounce = setTimeout(update, 300)
+    })
+    document.querySelector('#chineseSymbolSelect').addEventListener('change', update)
+    setTimeout(update, 0)
+    setInterval(update, 3000)
+  } catch { output.textContent = '幣種清單暫不可用，請重新登入' }
+})

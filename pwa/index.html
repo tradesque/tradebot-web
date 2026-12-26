@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#10263c">
+<title>單幣交易模擬版</title>
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="apple-touch-icon" href="./icon-192.png">
+<link rel="stylesheet" href="./style.css">
+<script src="./app.js" defer></script>
+<script src="./demo.js" defer></script>
+</head>
+<body class="shell">
+<main hidden>
+  <header><strong>單幣交易</strong><b id="env"></b><span id="sync"></span><button id="logout">登出</button></header>
+  <div id="notice" role="status" hidden></div>
+  <iframe title="單幣下單" id="new"></iframe>
+  <section id="orders" hidden></section>
+  <iframe title="調整訂單" hidden id="edit"></iframe>
+  <nav><button data-tab="new">下單</button><button data-tab="waiting">掛單</button><button data-tab="active">持倉</button></nav>
+</main>
+</body>
+</html>

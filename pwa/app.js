@@ -1,0 +1,150 @@
+'use strict'
+const $ = selector => document.querySelector(selector)
+let epoch, testnet, tab, selected, items = []
+let busy = false, lastSync = 0, refreshing = false
+
+function notice(message) {
+  $('#notice').textContent = message
+  $('#notice').hidden = !message
+}
+
+function show(next, order = null) {
+  tab = next
+  selected = order
+  $('#new').hidden = tab !== 'new'
+  $('#orders').hidden = tab === 'new' || !!selected
+  $('#edit').hidden = !selected
+  if (selected) $('#edit').src = formPath(tab)
+  else $('#edit').removeAttribute('src')
+  for (const button of document.querySelectorAll('nav button')) {
+    button.setAttribute('aria-current', button.dataset.tab === tab)
+  }
+  render()
+}
+
+function render() {
+  const list = $('#orders')
+  if (list.hidden) return
+  const current = items.filter(item => (item.status === 'active') === (tab === 'active'))
+  if (!current.length) {
+    list.textContent = tab === 'active' ? '目前無持倉' : '目前無掛單'
+    return
+  }
+  const buttons = current.map(item => {
+    const f = item.fields
+    const active = item.status === 'active'
+    const button = document.createElement('button')
+    const title = document.createElement('strong')
+    title.className = f.direction
+    title.textContent = f.symbol + (f.direction === 'long' ? '  作多' : '  作空') + ' · ' +
+      (active ? f.leverage + '×' : item.mode) + (item.pending ? ' · 撤單核對中' : '')
+    const detail = document.createElement('span')
+    detail.textContent = active ? '均價 ' + f.averageCost + ' · 數量 ' + f.quantity :
+      '目標 ' + f.targetPrice + ' · 已成交 ' + item.filled + ' / ' + f.plannedQuantity
+    const price = document.createElement('span')
+    price.textContent = '現價 ' + (item.price || '—') + ' · 停損 ' + (f.currentStopLoss ?? f.stopLossPrice)
+    if (item.r !== null) price.textContent += ' · ' + item.r + 'R'
+    const id = document.createElement('small')
+    id.textContent = f.id + (item.pending ? '' : '　調整 ›')
+    button.append(title, detail, price, id)
+    button.disabled = item.pending
+    button.onclick = () => { notice(''); show(tab, item) }
+    return button
+  })
+  list.replaceChildren(...buttons)
+}
+
+async function refresh() {
+  if (refreshing || (!preview && (!token || (epoch && document.hidden)))) return
+  refreshing = true
+  try {
+    const result = await api('orders')
+    if (epoch && epoch !== result.epoch) {
+      lastSync = 0
+      $('#sync').textContent = '已斷線'
+      notice('Bot 已重啟，請重新登入')
+      return
+    }
+    epoch = result.epoch
+    testnet = result.testnet
+    $('#env').textContent = preview ? '模擬版' : testnet ? '測試網' : '實盤'
+    $('#env').classList.toggle('live', !testnet)
+    const changed = JSON.stringify(items) !== JSON.stringify(result.orders)
+    items = result.orders
+    lastSync = Date.now()
+    $('#sync').textContent = preview ? '不會送單' : '已同步'
+    if (changed) render()
+  } catch (e) {
+    lastSync = 0
+    $('#sync').textContent = '資料可能過期'
+    if (!epoch) throw e
+  } finally { refreshing = false }
+}
+
+function formParams() { return selected?.fields || {} }
+let marketRequest
+function loadSymbols() {
+  marketRequest ??= api('symbols')
+  return marketRequest
+}
+async function symbolResponse() {
+  const symbols = await loadSymbols()
+  return {json: () => symbols.filter(s => /[^A-Z0-9]/.test(s))}
+}
+
+async function submitForm(raw, source) {
+  if (busy || source !== $(selected ? '#edit' : '#new').contentWindow) return
+  if (raw === 'cancelOperation') return show(tab)
+  if (raw === 'cancelSingleOrder') return show('waiting')
+  if (!preview && (!navigator.onLine || Date.now() - lastSync > 10000)) {
+    notice('資料未同步，未送單。請確認連線後再試。')
+    return
+  }
+  const data = Object.fromEntries(new URLSearchParams(raw))
+  let action = 'new'
+  if (selected) {
+    if ((data.id || data.closeOrder || data.cancelOrder) !== selected.fields.id) return
+    action = data.closeOrder ? 'close' : data.cancelOrder ? 'cancel' : 'modify'
+    delete data.id
+  } else {
+    const type = {market:'市價', limit:'限價', trigger_market:'觸價市價'}[data.priceType]
+    const entry = data.priceType === 'market' ? '' : ' ' + data.orderPrice
+    const stop = data.stopLossType === 'percent' ? data.stopLossPercent + '%' : data.stopLossPrice
+    const target = data.enableFixedR === 'true' ? data.fixedR : data.takeProfitR
+    const takeProfit = Number(target) > 0 ? '停利 ' + target + 'R × ' + (data.takeProfitPercent || 100) + '%' : '未設 R 倍數停利'
+    if (!confirm([preview ? '模擬下單' : testnet ? '測試網下單' : '實盤下單', data.symbol + 'USDT ' +
+      (data.direction === 'long' ? '作多' : '作空') + ' ' + data.leverage + '×',
+      type + entry, '風險 ' + data.R + ' USDT · 停損 ' + stop, takeProfit].join('\n'))) return
+  }
+  busy = true
+  for (const el of document.querySelectorAll('iframe, nav, #logout')) el.inert = true
+  notice('處理中，請勿重複送出…')
+  try {
+    const result = await api('command', {action, epoch, nonce: crypto.randomUUID(),
+      id: selected?.fields.id, revision: selected?.revision, data})
+    await refresh()
+    show(action === 'new' ? (data.priceType === 'market' ? 'active' : 'waiting') : tab)
+    notice(result.message)
+  } catch (e) {
+    notice(preview ? e.message : e.message + '。如已送出，請先查核 TG 及交易所，勿重送。')
+  } finally {
+    busy = false
+    for (const el of document.querySelectorAll('iframe, nav, #logout')) el.inert = false
+  }
+}
+
+function openApp() {
+  $('main').hidden = false
+  show('new')
+  $('#new').src = formPath('new')
+}
+
+function formPath(name) {
+  return './' + name + (preview ? '.html' : '')
+}
+
+$('#logout').onclick = () => location.reload()
+for (const button of document.querySelectorAll('nav button')) {
+  button.onclick = () => { notice(''); show(button.dataset.tab); refresh() }
+}
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js')
