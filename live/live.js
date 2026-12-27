@@ -16,7 +16,7 @@ if (publicPages) {
 
 async function api(path, body) {
   const response = await fetch('/api/' + path, {
-    method: body ? 'POST' : 'GET', mode: 'same-origin', redirect: 'error',
+    method: body ? 'POST' : 'GET', mode: 'same-origin', referrerPolicy: 'same-origin', redirect: 'error',
     headers: {Authorization: 'Bearer ' + token, 'Content-Type': 'application/json'},
     body: body && JSON.stringify(body), cache: 'no-store',
     signal: AbortSignal.timeout(body ? 60000 : 10000)
@@ -39,7 +39,7 @@ function encode(bytes) {
 
 async function auth(path, body) {
   const response = await fetch('/auth/' + path, {
-    method: 'POST', mode: 'same-origin', redirect: 'error', headers: {'Content-Type':'application/json'},
+    method: 'POST', mode: 'same-origin', referrerPolicy: 'same-origin', redirect: 'error', headers: {'Content-Type':'application/json'},
     body: JSON.stringify(body), signal: AbortSignal.timeout(15000)
   })
   const result = await response.json()
