@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="zh-Hant" data-static>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#10263c">
+<title>單幣交易</title>
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="apple-touch-icon" href="./icon-192.png">
+<link rel="stylesheet" href="./style.css">
+<script src="./app.js" defer></script>
+<script src="./live.js" defer></script>
+</head>
+<body class="shell">
+<form id="login">
+  <img width="60" height="60" src="./icon-192.png" alt="">
+  <h1>單幣交易</h1>
+  <div id="public-info" hidden>
+    <strong>正式版前端 · 尚未連線</strong>
+    <p>此頁僅展示正式版入口。請在專用交易網址使用 Passkey 登入。</p>
+    <a href="../pwa/">體驗模擬下單 →</a>
+  </div>
+  <button id="sign-in" type="submit" disabled>使用 Passkey 登入</button>
+  <details hidden>
+    <summary>首次設定 Passkey</summary>
+    <label for="pair">請輸入主機產生的一次性配對碼</label>
+    <input id="pair" type="password" autocomplete="off" autocapitalize="off" spellcheck="false">
+    <button id="register" type="button">註冊 Passkey</button>
+  </details>
+  <p role="alert" id="error"></p>
+</form>
+<main hidden>
+  <header><strong>單幣交易</strong><b id="env"></b><span id="sync"></span><button id="logout">登出</button></header>
+  <div id="notice" role="status" hidden></div>
+  <iframe title="單幣下單" id="new"></iframe>
+  <section id="orders" hidden></section>
+  <iframe title="調整訂單" hidden id="edit"></iframe>
+  <nav><button data-tab="new">下單</button><button data-tab="waiting">掛單</button><button data-tab="active">持倉</button></nav>
+</main>
+</body>
+</html>
