@@ -1,8 +1,11 @@
 :root {
-  --tg-theme-bg-color:#f6f8fb; --tg-theme-text-color:#10263c;
-  --tg-theme-secondary-bg-color:#fff; --tg-theme-button-color:#006c66;
-  --tg-theme-hint-color:#62758a; --tg-theme-destructive-text-color:#b3223d;
-  font:16px/1.5 system-ui,sans-serif; color:#10263c; background:#f6f8fb;
+  color-scheme:dark;
+  --tg-theme-bg-color:#000000; --tg-theme-text-color:#b2b5be;
+  --tg-theme-secondary-bg-color:#292c35; --tg-theme-button-color:#13423f;
+  --tg-theme-button-text-color:var(--tg-theme-text-color);
+  --tg-theme-hint-color:var(--tg-theme-text-color); --tg-theme-destructive-text-color:#ff8295;
+  --border:#494e5c; --accent:#74edce;
+  font:16px/1.5 system-ui,sans-serif; color:var(--tg-theme-text-color); background:var(--tg-theme-bg-color);
 }
 * { box-sizing:border-box }
 [hidden] { display:none!important }
@@ -13,27 +16,26 @@ button { cursor:pointer; touch-action:manipulation }
 .shell button { font:inherit; font-weight:600; background:none; color:inherit; border:none; min-height:46px }
 button:active { opacity:.65 }
 header,nav { display:flex; align-items:center; gap:12px; padding:4px 16px }
-header { background:#10263c; color:white; padding-top:max(4px,env(safe-area-inset-top)) }
-header b { font-size:13px; color:#74edce }
+header { padding-top:max(4px,env(safe-area-inset-top)) }
+header b { font-size:13px; color:var(--accent) }
 header b.live { color:#ffae8a }
 #sync { margin-left:auto; font-size:12px }
-#notice { background:#fff1d6; padding:8px 16px; font-size:14px }
-nav { background:white; border-top:1px solid #dae3ed; padding-bottom:max(5px,env(safe-area-inset-bottom)) }
+#notice { background:#382a16; padding:8px 16px; font-size:14px }
+nav { border-top:1px solid var(--border); padding-bottom:max(5px,env(safe-area-inset-bottom)) }
 nav button { flex:1; border-radius:10px }
-nav button[aria-current=true], #login button { background:#006c66; color:white }
+nav button[aria-current=true], #login button { background:var(--tg-theme-button-color) }
 #login { padding:clamp(50px,15vh,150px) 28px 24px }
 #login img { border-radius:15px }
-#login input,#login button { font-size:16px; display:block; margin:10px 0; padding:14px; width:100%; border-radius:10px; border:1px solid #b7c7d7 }
-#error,.short { color:#ae2040 }
-.long,output { color:#006c66 }
+#login input,#login button { font-size:16px; display:block; margin:10px 0; padding:14px; width:100%; border-radius:10px; border:1px solid var(--border) }
+#error,.short { color:var(--tg-theme-destructive-text-color) }
+.long { color:var(--accent) }
 #orders { padding:16px }
-#orders button { display:grid; width:100%; text-align:left; gap:6px; border:1px solid #dbe4ed; border-radius:14px; background:white; margin-bottom:12px; padding:16px }
+#orders button { display:grid; width:100%; text-align:left; gap:6px; border:1px solid var(--border); border-radius:14px; background:var(--tg-theme-secondary-bg-color); margin-bottom:12px; padding:16px }
 #orders span,#orders small { font-size:14px; font-weight:400; font-variant-numeric:tabular-nums }
-#orders small { color:#586c81 }
 body:not(.shell) { padding:16px; max-width:500px; margin:auto }
 body .form-group { min-width:0 }
-body input:not([type=checkbox]),body select { font-size:16px; min-height:46px; border-color:#c0cedc!important }
-body input[type=checkbox] { width:19px; height:19px; vertical-align:middle; accent-color:#006c66 }
+body input:not([type=checkbox]),body select { font-size:16px; min-height:46px; background-color:var(--tg-theme-secondary-bg-color)!important; color:var(--tg-theme-text-color)!important; border-color:var(--border)!important }
+body input[type=checkbox] { width:19px; height:19px; vertical-align:middle; accent-color:var(--accent) }
 body h2 { margin:0 0 14px; font-size:20px }
 output { display:block; min-height:24px; margin-top:5px; font-weight:600; font-variant-numeric:tabular-nums }
 #singleOrderForm .checkbox-group input[type=checkbox] { width:20px; height:20px; margin-left:0 }
@@ -42,7 +44,99 @@ output { display:block; min-height:24px; margin-top:5px; font-weight:600; font-v
 #singleOrderForm output:empty { min-height:0; margin-top:0 }
 #singleOrderForm #chineseSymbolSelect + .price-type-info { display:none }
 #singleOrderForm .form-row { gap:12px }
-#singleOrderForm input:focus, #singleOrderForm select:focus { border-color:#006c66!important; box-shadow:0 0 0 2px #006c6618 }
+body input:not([type=checkbox]):focus, body select:focus { border-color:var(--accent)!important; outline:none }
+input::placeholder { color:var(--tg-theme-hint-color); opacity:1 }
+body .secondary-btn { color:var(--tg-theme-text-color) }
+body .btn-danger { background:#531e2a; color:var(--tg-theme-destructive-text-color) }
 #orders button { padding:16px 18px; gap:8px }
 #orders button strong { font-size:17px }
-#orders small { padding-top:9px; border-top:1px solid #e8edf3 }
+#orders small { padding-top:9px; border-top:1px solid var(--border) }
+#login summary { padding:14px 0; cursor:pointer; color:var(--accent) }
+#login button:disabled { opacity:.5 }
+#public-info { background:var(--tg-theme-secondary-bg-color); padding:20px; border:1px solid var(--border); border-radius:14px }
+#public-info strong { font-size:15px }
+#public-info p { margin:10px 0 16px }
+#public-info a { color:inherit; font-weight:600; text-underline-offset:4px }
+
+/* Only widen the shell while the new-order frame is visible. */
+@media (min-width:960px) {
+  .shell:has(main:not([hidden]) #new:not([hidden])) { max-width:1280px }
+  body:has(#singleOrderForm), .container:has(#singleOrderForm) { max-width:none }
+  #singleOrderForm {
+    display:grid;
+    grid-template-columns:repeat(3,minmax(0,1fr));
+    gap:16px 24px;
+    align-items:start;
+  }
+  #singleOrderForm .form-group, #singleOrderForm .checkbox-group { margin:0 }
+  #singleOrderForm .form-group:has(> #symbol) {
+    display:grid;
+    grid-template-columns:repeat(2,minmax(0,1fr));
+    column-gap:12px;
+  }
+  #singleOrderForm label[for=symbol] { grid-area:1 / 1 }
+  #singleOrderForm output { grid-row:1; margin:0; text-align:right; grid-column:1 / -1; padding-left:64px; overflow-wrap:anywhere }
+  #singleOrderForm #chineseSymbolSelect { margin-top:0!important }
+  #orderPriceGroup, #validationInfo { grid-column:1 / -1 }
+  #orderPriceGroup .form-row { float:left; width:min(65%,100% - 340px); margin-right:16px }
+  #orderPriceGroup .secondary-btn { width:auto; margin-top:27px }
+  #priceTypeInfo { display:inline; margin-left:10px }
+  #singleOrderForm :is(#breakevenInputs,#trailingInputs,#takeProfitInput,#fixedRInputs) .form-group + .form-group { margin-top:12px }
+  #singleOrderForm .checkbox-group, #scalingHint, #singleOrderForm .form-group:has(#cancelEntryOnATR) { order:1 }
+  #singleOrderForm .checkbox-group { grid-column:1 }
+  #singleOrderForm .checkbox-group label { margin:0 }
+  #singleOrderForm .form-group:has(#cancelEntryOnATR) { grid-column:span 2 }
+  #singleOrderForm:has(#enableScaling:disabled) .form-group:has(#cancelEntryOnATR) { grid-column:3 }
+  #validationInfo, #singleOrderForm > button { order:2; margin:0 }
+  #singleOrderForm .submit-btn { grid-column:span 2 }
+}
+@media (min-width:960px) and (max-height:800px) {
+  body:has(#singleOrderForm) { padding-block:8px; font-size:14px }
+  .container:has(#singleOrderForm) h2 { margin-bottom:6px }
+  #singleOrderForm { row-gap:8px }
+  #singleOrderForm input:not([type=checkbox]), #singleOrderForm select, #singleOrderForm button {
+    padding:8px 10px!important; min-height:38px; font-size:14px!important;
+  }
+  #orderPriceGroup .secondary-btn { margin-top:25px }
+}
+@media (min-width:960px) and (max-height:660px) {
+  .container:has(#singleOrderForm) h2 { display:none }
+  #singleOrderForm :is(#breakevenInputs,#trailingInputs,#takeProfitInput,#fixedRInputs) .form-group + .form-group { margin-top:6px }
+  #singleOrderForm { row-gap:6px; column-gap:16px }
+  #singleOrderForm label { margin-bottom:2px }
+  #orderPriceGroup .secondary-btn { margin-top:22px }
+  #validationInfo { grid-column:1; align-self:center }
+  #singleOrderForm .submit-btn { grid-column:2 }
+}
+@media (min-width:960px) and (max-height:700px) {
+  .shell:has(#new:not([hidden])) :is(header,nav) button { min-height:32px }
+}
+
+/* Notifications stay clear of the navigation and never capture taps outside an alert. */
+#alerts { position:fixed; z-index:3; top:max(54px,env(safe-area-inset-top)); right:12px; width:min(360px,100% - 24px); max-height:40dvh; overflow:auto }
+#alerts button { display:block; width:100%; text-align:left; background:#20232b; border:1px solid var(--border); border-left:4px solid var(--accent); border-radius:10px; padding:10px 14px; margin:5px 0; box-shadow:0 4px 14px #0008; font-size:14px }
+#alerts button[data-kind=error] { border-left-color:#ff8295 }
+#alerts button:is([data-kind=adjust],[data-kind=timing]) { border-left-color:#7ebaff }
+#alerts button:is([data-kind=cancel],[data-kind=scale]) { border-left-color:#ffae8a }
+#alerts button span { float:right; margin-left:10px }
+#alerts small, #history small { display:block; font-weight:400; font-size:13px }
+#preferences { background:#14161c; color:inherit; border:1px solid var(--border); border-radius:18px; width:min(440px,100% - 20px); max-height:90dvh; padding:8px 18px 16px; font-size:14px; overscroll-behavior:contain }
+#preferences::backdrop { background:#000b }
+.notify-head { display:flex; align-items:center; justify-content:space-between }
+#notify-title { font-size:19px }
+#preferences p { margin:6px 0 12px }
+#categories, #push-actions { display:grid; grid-template-columns:1fr 1fr; gap:6px }
+#preferences label { display:flex; align-items:center; gap:6px; min-height:40px }
+#categories { margin-bottom:8px; border-block:1px solid var(--border); padding-block:6px }
+#push-actions button { border-radius:9px; background:var(--tg-theme-secondary-bg-color) }
+#push-actions #subscribe { background:var(--tg-theme-button-color) }
+#push-actions button:disabled { opacity:.45 }
+#push-state, #stream-state, #dismiss { color:var(--accent) }
+#push-result, #clear-push { color:var(--tg-theme-destructive-text-color) }
+#history { list-style:none; padding:0; margin:0 }
+#history li { border-top:1px solid var(--border); padding:8px 0; margin-top:6px }
+@media (max-width:440px) {
+  .shell header { gap:5px; padding-inline:10px }
+  .shell header button { padding:0 4px; font-size:14px }
+  #sync { max-width:60px }
+}

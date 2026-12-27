@@ -140,7 +140,7 @@ function openApp() {
 }
 
 function formPath(name) {
-  return './' + name + (preview ? '.html' : '')
+  return './' + name + (document.documentElement.hasAttribute('data-static') ? '.html' : '')
 }
 
 $('#logout').onclick = () => location.reload()

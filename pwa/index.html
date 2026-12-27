@@ -1,9 +1,9 @@
 <!doctype html>
-<html lang="zh-Hant">
+<html lang="zh-Hant" data-static>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#10263c">
+<meta name="theme-color" content="#000000">
 <title>單幣交易模擬版</title>
 <link rel="manifest" href="./manifest.webmanifest">
 <link rel="apple-touch-icon" href="./icon-192.png">
@@ -13,8 +13,36 @@
 </head>
 <body class="shell">
 <main hidden>
-  <header><strong>單幣交易</strong><b id="env"></b><span id="sync"></span><button id="logout">登出</button></header>
+  <header><strong>單幣交易</strong><b id="env"></b><span id="sync"></span><button id="notifications" hidden>通知</button><button id="logout">登出</button></header>
   <div id="notice" role="status" hidden></div>
+  <aside id="alerts" aria-live="polite" aria-label="即時交易通知"></aside>
+  <dialog id="preferences" aria-labelledby="notify-title">
+    <div class="notify-head"><strong id="notify-title">交易通知</strong><button id="dismiss">關閉</button></div>
+    <p id="stream-state">頁內通知連線中…</p>
+    <div class="notify-head"><b>這台裝置的背景推播</b><span id="push-state"></span></div>
+    <p>iPhone 請先加入主畫面，再從主畫面開啟。登出後仍會收到已訂閱的推播。</p>
+    <div id="categories">
+      <label><input type="checkbox" value="entry" checked>掛單受理</label>
+      <label><input type="checkbox" value="fill" checked>進場成交</label>
+      <label><input type="checkbox" value="protect">保護單建立</label>
+      <label><input type="checkbox" value="exit" checked>停利與平倉</label>
+      <label><input type="checkbox" value="adjust">停損調整</label>
+      <label><input type="checkbox" value="scale" checked>加碼成交</label>
+      <label><input type="checkbox" value="cancel" checked>撤單</label>
+      <label><input type="checkbox" value="error" checked>交易異常</label>
+    </div>
+    <label><input type="checkbox" id="details">推播顯示價格、數量或盈虧</label>
+    <p>標題會顯示幣種、方向和事件。頁內通知顯示所有類型，TG 回報維持原設定。</p>
+    <div id="push-actions">
+      <button id="subscribe" disabled>開啟推播</button>
+      <button id="test-push" disabled>測試推播</button>
+      <button id="unsubscribe" disabled>關閉本機</button>
+      <button id="clear-push" disabled>關閉所有裝置</button>
+    </div>
+    <p role="status" id="push-result"></p>
+    <b>本次登入的通知</b>
+    <ol id="history"><li>尚無通知</li></ol>
+  </dialog>
   <iframe title="單幣下單" id="new"></iframe>
   <section id="orders" hidden></section>
   <iframe title="調整訂單" hidden id="edit"></iframe>

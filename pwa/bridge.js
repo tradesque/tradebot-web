@@ -1,3 +1,5 @@
+if (window === window.top) location.replace("./")
+
 // Keep the existing forms and their validation in isolated documents.
 window.Telegram = {WebApp: {
   ready() {}, expand() {}, sendData(raw) { parent.submitForm(raw, window) }
