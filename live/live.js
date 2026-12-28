@@ -112,13 +112,13 @@ function showEvent(item) {
   list.prepend(row)
   if (list.children.length > 50) list.lastChild.remove()
   const alert = document.createElement('button')
-  alert.dataset.kind = item.kind
+  alert.dataset.kind = item.kind.replace(/^pair_/, "")
   const close = document.createElement('span')
   close.textContent = '×'
   alert.append(close, item.title, text.cloneNode(true))
   alert.onclick = () => alert.remove()
   $('#alerts').prepend(alert)
-  if (item.kind !== 'error') setTimeout(() => alert.remove(), 5500)
+  if (alert.dataset.kind !== 'error') setTimeout(() => alert.remove(), 5500)
 }
 
 async function listen() {

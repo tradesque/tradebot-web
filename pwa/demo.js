@@ -47,7 +47,31 @@ function saveDemo(data, previous) {
   return order
 }
 
+const demoPairs = new Map()
+function demoPair({action, id, group, data}) {
+  if (action === 'cancel' || action === 'close') demoPairs.delete(id)
+  else {
+    const f = {...demoPairs.get(id)?.fields, ...data}
+    id ??= 'PAIR-' + ++counter
+    const x = prices[f.long], y = prices[f.short], ratio = x / y
+    if (group === 'active') {
+      const notional = f.R * 100 / Math.abs(f.SL)
+      if (action === 'new') Object.assign(f, {longPrice:x, shortPrice:y, longQty:notional/x, shortQty:notional/y})
+    } else if (group === 'alert') f.direction = ratio < f.alert_price ? 'up' : 'down'
+    else Object.assign(f, {filled:0, remaining:f.R})
+    demoPairs.set(id, {group, id, fields:f, ratio, pnl:0, mfe:0})
+  }
+  return {message:'模擬操作完成，未送出交易'}
+}
+
 async function api(path, body) {
+  if (path === 'orders?mode=pair') return {orders:[...demoPairs.values()].reverse(), epoch:'preview', testnet:true}
+  if (path === 'command' && body.mode === 'pair') return demoPair(body)
+  if (path.startsWith('quote?') && path.includes('&short=')) {
+    const q = new URLSearchParams(path.split('?')[1])
+    const a = prices[q.get('symbol')], b = prices[q.get('short')]
+    return {long:a, short:b, ratio:a/b}
+  }
   if (path === 'symbols') return Object.keys(prices)
   if (path.startsWith('quote?')) return {price: prices[new URLSearchParams(path.split('?')[1]).get('symbol')]}
   if (path === 'orders') return {orders: [...orders.values()].reverse(), epoch: 'preview', testnet: true}

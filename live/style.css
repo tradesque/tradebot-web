@@ -140,3 +140,45 @@ body .btn-danger { background:#531e2a; color:var(--tg-theme-destructive-text-col
   .shell header button { padding:0 4px; font-size:14px }
   #sync { max-width:60px }
 }
+
+#switcher { display:flex; background:#191b21; border-radius:10px; padding:3px }
+#switcher button { font-size:14px; min-height:34px; padding:0 10px; border-radius:8px }
+#switcher [aria-pressed=true] { color:var(--accent); background:var(--tg-theme-button-color) }
+#categories b { grid-column:1/-1; padding-top:8px }
+#pair-panel { padding:12px 16px 20px; font-size:14px; font-variant-numeric:tabular-nums }
+.pair-heading, .pair-quote, .pair-actions { display:flex; align-items:center; justify-content:space-between; gap:12px }
+.pair-heading { margin-bottom:12px }
+.pair-heading h2 { margin:0 }
+#pair-form { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px }
+#pair-form input, #pair-form select { display:block; width:100%; margin-top:5px; border:1px solid; padding:9px; border-radius:8px }
+#pair-form input[list] { text-transform:uppercase }
+#pair-form :disabled { opacity:.75 }
+.pair-wide, .pair-quote { grid-column:1/-1 }
+.pair-quote { background:#11191a; padding:10px 14px; border-radius:10px }
+.pair-quote small, #pair-list span { display:block; font-size:14px; font-weight:400; margin-top:5px; overflow-wrap:anywhere }
+#pair-ratio, #pair-back, #pair-flip { color:var(--accent) }
+#pair-estimate:empty, #pair-hint:empty { display:none }
+#pair-hint { color:#ffbf91 }
+.pair-actions button { flex:1; border-radius:10px; font-size:16px }
+#pair-save { background:var(--tg-theme-button-color); color:var(--accent) }
+#pair-remove { background:#531e2a; color:var(--tg-theme-destructive-text-color) }
+#pair-list { display:grid; gap:12px; margin-top:16px }
+#pair-list button { padding:16px; text-align:left; background:var(--tg-theme-secondary-bg-color); border-radius:12px; font-size:16px }
+#pair-list button:disabled { border:1px solid #86553d }
+@media (min-width:960px) {
+  .shell:has(main:not([hidden]) #pair-panel:not([hidden])) { max-width:1120px }
+  #pair-form { grid-template-columns:repeat(4,minmax(0,1fr)); gap:14px 18px }
+  .pair-quote { grid-column:span 2 }
+  #pair-list { grid-template-columns:repeat(2,minmax(0,1fr)) }
+}
+@media (max-width:380px) {
+  #switcher button { padding:0 6px }
+  .shell header { padding-inline:6px; gap:4px }
+  .shell nav { gap:4px }
+}
+@media (min-width:960px) and (max-height:740px) {
+  #pair-form { row-gap:8px }
+  #pair-form input, #pair-form select { min-height:38px; margin-top:3px; padding-block:6px }
+  #pair-panel { padding-block:8px }
+  .pair-heading { margin-bottom:6px }
+}

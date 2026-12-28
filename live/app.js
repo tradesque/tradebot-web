@@ -23,6 +23,7 @@ function show(next, order = null) {
 }
 
 function render() {
+  if (pairUI.enabled) return
   const list = $('#orders')
   if (list.hidden) return
   const current = items.filter(item => (item.status === 'active') === (tab === 'active'))
@@ -54,11 +55,15 @@ function render() {
   list.replaceChildren(...buttons)
 }
 
+let refreshPending = false
 async function refresh() {
-  if (refreshing || (!preview && (!token || (epoch && document.hidden)))) return
+  if (!preview && (!token || (epoch && document.hidden))) return
+  if (refreshing) { refreshPending = true; return }
   refreshing = true
   try {
-    const result = await api('orders')
+    const pair = pairUI.enabled
+    const result = await api(pair ? 'orders?mode=pair' : 'orders')
+    if (pair !== pairUI.enabled) return
     if (epoch && epoch !== result.epoch) {
       lastSync = 0
       $('#sync').textContent = '已斷線'
@@ -69,16 +74,23 @@ async function refresh() {
     testnet = result.testnet
     $('#env').textContent = preview ? '模擬版' : testnet ? '測試網' : '實盤'
     $('#env').classList.toggle('live', !testnet)
-    const changed = JSON.stringify(items) !== JSON.stringify(result.orders)
-    items = result.orders
     lastSync = Date.now()
     $('#sync').textContent = preview ? '不會送單' : '已同步'
+    if (pair) return pairUI.update(result.orders)
+    const changed = JSON.stringify(items) !== JSON.stringify(result.orders)
+    items = result.orders
     if (changed) render()
   } catch (e) {
     lastSync = 0
     $('#sync').textContent = '資料可能過期'
     if (!epoch) throw e
-  } finally { refreshing = false }
+  } finally {
+    refreshing = false
+    if (refreshPending) {
+      refreshPending = false
+      refresh()
+    }
+  }
 }
 
 function formParams() { return selected?.fields || {} }
@@ -93,7 +105,7 @@ async function symbolResponse() {
 }
 
 async function submitForm(raw, source) {
-  if (busy || source !== $(selected ? '#edit' : '#new').contentWindow) return
+  if (pairUI.enabled || busy || source !== $(selected ? '#edit' : '#new').contentWindow) return
   if (raw === 'cancelOperation') return show(tab)
   if (raw === 'cancelSingleOrder') return show('waiting')
   if (!preview && (!navigator.onLine || Date.now() - lastSync > 10000)) {
@@ -117,7 +129,7 @@ async function submitForm(raw, source) {
       type + entry, '風險 ' + data.R + ' USDT · 停損 ' + stop, takeProfit].join('\n'))) return
   }
   busy = true
-  for (const el of document.querySelectorAll('iframe, nav, #logout')) el.inert = true
+  for (const el of document.querySelectorAll('iframe, nav, #logout, #switcher')) el.inert = true
   notice('處理中，請勿重複送出…')
   try {
     const result = await api('command', {action, epoch, nonce: crypto.randomUUID(),
@@ -126,10 +138,10 @@ async function submitForm(raw, source) {
     show(action === 'new' ? (data.priceType === 'market' ? 'active' : 'waiting') : tab)
     notice(result.message)
   } catch (e) {
-    notice(preview ? e.message : e.message + '。如已送出，請先查核 TG 及交易所，勿重送。')
+    notice(preview ? e.message : e.message + '。如已送出，請先查核交易所狀態，勿重送。')
   } finally {
     busy = false
-    for (const el of document.querySelectorAll('iframe, nav, #logout')) el.inert = false
+    for (const el of document.querySelectorAll('iframe, nav, #logout, #switcher')) el.inert = false
   }
 }
 
@@ -145,6 +157,6 @@ function formPath(name) {
 
 $('#logout').onclick = () => location.reload()
 for (const button of document.querySelectorAll('nav button')) {
-  button.onclick = () => { notice(''); show(button.dataset.tab); refresh() }
+  button.onclick = () => { notice(''); if (pairUI.enabled) pairUI.show(button.dataset.tab); else show(button.dataset.tab); refresh() }
 }
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js')

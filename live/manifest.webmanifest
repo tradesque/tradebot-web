@@ -1,5 +1,5 @@
 {
-  "name":"單幣交易", "short_name":"單幣交易", "lang":"zh-Hant",
+  "name":"單幣交易 · 多空交易", "short_name":"Tradesque", "lang":"zh-Hant",
   "start_url":"./", "scope":"./", "display":"standalone",
   "theme_color":"#000000", "background_color":"#000000",
   "icons":[

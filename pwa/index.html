@@ -4,16 +4,17 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#000000">
-<title>單幣交易模擬版</title>
+<title>單幣交易模擬版 · 多空交易</title>
 <link rel="manifest" href="./manifest.webmanifest">
 <link rel="apple-touch-icon" href="./icon-192.png">
 <link rel="stylesheet" href="./style.css">
 <script src="./app.js" defer></script>
+<script src="./pair.js" defer></script>
 <script src="./demo.js" defer></script>
 </head>
 <body class="shell">
 <main hidden>
-  <header><strong>單幣交易</strong><b id="env"></b><span id="sync"></span><button id="notifications" hidden>通知</button><button id="logout">登出</button></header>
+  <header><div id="switcher"><button id="single-tab" aria-pressed="true">單幣</button><button id="pair-tab" aria-pressed="false">多空</button></div><b id="env"></b><span id="sync"></span><button id="notifications" hidden>通知</button><button id="logout">登出</button></header>
   <div id="notice" role="status" hidden></div>
   <aside id="alerts" aria-live="polite" aria-label="即時交易通知"></aside>
   <dialog id="preferences" aria-labelledby="notify-title">
@@ -22,6 +23,7 @@
     <div class="notify-head"><b>這台裝置的背景推播</b><span id="push-state"></span></div>
     <p>iPhone 請先加入主畫面，再從主畫面開啟。登出後仍會收到已訂閱的推播。</p>
     <div id="categories">
+      <b>單幣</b>
       <label><input type="checkbox" value="entry" checked>掛單受理</label>
       <label><input type="checkbox" value="fill" checked>進場成交</label>
       <label><input type="checkbox" value="protect">保護單建立</label>
@@ -30,9 +32,17 @@
       <label><input type="checkbox" value="scale" checked>加碼成交</label>
       <label><input type="checkbox" value="cancel" checked>撤單</label>
       <label><input type="checkbox" value="error" checked>交易異常</label>
+      <b>多空</b>
+      <label><input type="checkbox" value="pair_entry" checked>掛單受理</label>
+      <label><input type="checkbox" value="pair_fill" checked>進場成交</label>
+      <label><input type="checkbox" value="pair_adjust">設定與停損調整</label>
+      <label><input type="checkbox" value="pair_exit" checked>平倉</label>
+      <label><input type="checkbox" value="pair_cancel" checked>撤單</label>
+      <label><input type="checkbox" value="pair_alert" checked>比價到價</label>
+      <label><input type="checkbox" value="pair_error" checked>交易異常</label>
     </div>
     <label><input type="checkbox" id="details">推播顯示價格、數量或盈虧</label>
-    <p>標題會顯示幣種、方向和事件。頁內通知顯示所有類型，TG 回報維持原設定。</p>
+    <p>標題會顯示幣種、方向和事件。頁內通知顯示所有類型。</p>
     <div id="push-actions">
       <button id="subscribe" disabled>開啟推播</button>
       <button id="test-push" disabled>測試推播</button>
@@ -46,7 +56,38 @@
   <iframe title="單幣下單" id="new"></iframe>
   <section id="orders" hidden></section>
   <iframe title="調整訂單" hidden id="edit"></iframe>
-  <nav><button data-tab="new">下單</button><button data-tab="waiting">掛單</button><button data-tab="active">持倉</button></nav>
+  <section id="pair-panel" hidden>
+    <div class="pair-heading"><h2 id="pair-title">多空下單</h2><button id="pair-back" hidden>返回清單</button></div>
+    <form id="pair-form" autocomplete="off">
+      <datalist id="pair-symbols"></datalist>
+      <label><span class="long">作多 A</span><input name="long" list="pair-symbols" required placeholder="BTC" autocapitalize="characters" spellcheck="false"></label>
+      <label><span class="short">作空 B</span><input name="short" list="pair-symbols" required placeholder="ETH" autocapitalize="characters" spellcheck="false"></label>
+      <div class="pair-quote"><div>即時比價 A / B <b id="pair-ratio">—</b><small id="pair-prices">請選擇兩個不同幣種</small></div><button type="button" id="pair-flip">互換</button></div>
+      <label>進場方式<select name="mode"><option value="market">立即市價</option><option value="book_slices">第一檔分批</option><option value="trigger_market">觸價雙腿市價</option></select></label>
+      <label>掛單比價 ≤<input name="limitOrderPrice" type="number" inputmode="decimal" step="any" min="0" required placeholder="A / B"></label>
+      <label>1R 比例 (%)<input name="RPercent" type="number" inputmode="decimal" step="any" min="0" required placeholder="例如 2"></label>
+      <label>風險金額 (USDT)<input name="R" type="number" inputmode="decimal" step="any" min="0" required></label>
+      <label>槓桿倍數<input name="Leverage" type="number" inputmode="numeric" min="1" max="125" required></label>
+      <label>停損方向<select name="sign"><option value="-1">虧損 (−)</option><option value="1">獲利 (+)</option></select></label>
+      <label>停損 (R)<input name="SL" type="number" inputmode="decimal" step="any" min="0" value="1" required></label>
+      <label>停利 (R)<input name="TP" type="number" inputmode="decimal" step="any" min="0" required></label>
+      <label>停損管理<select name="strategy"><option value="">固定停損</option><option value="b">自動保本</option><option value="t">移動停損</option><option value="bt">保本＋移動</option></select></label>
+      <label>保本啟動 (R)<input name="preservePercent" type="number" inputmode="decimal" step="any" min="0" required></label>
+      <label>保本位置 (R)<input name="savePercent" type="number" inputmode="decimal" step="any" min="0" required></label>
+      <label>移動啟動 (R)<input name="trailingCondition" type="number" inputmode="decimal" step="any" min="0" required></label>
+      <label>回吐幅度 (R)<input name="trailingAmount" type="number" inputmode="decimal" step="any" min="0" required></label>
+      <label>提醒比價<input name="alert_price" type="number" inputmode="decimal" min="0" step="any" required></label>
+      <label>備註（選填）<input name="memo" maxlength="100"></label>
+      <div class="pair-wide" id="pair-estimate"></div>
+      <div class="pair-wide" id="pair-hint"></div>
+      <div class="pair-wide pair-actions">
+        <button type="submit" id="pair-save">確認多空下單</button>
+        <button type="button" id="pair-remove" hidden></button>
+      </div>
+    </form>
+    <div id="pair-list"></div>
+  </section>
+  <nav><button data-tab="new">下單</button><button data-tab="waiting">掛單</button><button data-tab="active">持倉</button><button data-tab="alert" hidden>到價</button></nav>
 </main>
 </body>
 </html>
