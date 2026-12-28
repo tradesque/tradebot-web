@@ -51,6 +51,7 @@ body .btn-danger { background:#531e2a; color:var(--tg-theme-destructive-text-col
 #orders button { padding:16px 18px; gap:8px }
 #orders button strong { font-size:17px }
 #orders small { padding-top:9px; border-top:1px solid var(--border) }
+#login #pair { -webkit-text-security:disc }
 #login summary { padding:14px 0; cursor:pointer; color:var(--accent) }
 #login button:disabled { opacity:.5 }
 #public-info { background:var(--tg-theme-secondary-bg-color); padding:20px; border:1px solid var(--border); border-radius:14px }

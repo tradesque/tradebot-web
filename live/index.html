@@ -13,7 +13,7 @@
 <script src="./live.js" defer></script>
 </head>
 <body class="shell">
-<form id="login">
+<div id="login">
   <img width="60" height="60" src="./icon-192.png" alt="">
   <h1>單幣 · 多空交易</h1>
   <div id="public-info" hidden>
@@ -21,15 +21,19 @@
     <p>此頁僅展示正式版入口。請在專用交易網址使用 Passkey 登入。</p>
     <a href="../pwa/">體驗模擬下單 →</a>
   </div>
-  <button id="sign-in" type="submit" disabled>使用 Passkey 登入</button>
+  <button id="sign-in" type="button" disabled>使用 Passkey 登入</button>
+  <div id="login-status" role="status"></div>
   <details hidden>
     <summary>首次設定 Passkey</summary>
-    <label for="pair">在 Telegram 私聊 Bot 輸入 /pwa_pair，再貼上一次性配對碼</label>
-    <input id="pair" type="password" autocomplete="off" autocapitalize="off" spellcheck="false">
-    <button id="register" type="button">註冊 Passkey</button>
+    <template id="pair-template">
+      <label for="pair">在 Telegram 私聊 Bot 輸入 /pwa_pair，再貼上一次性配對碼</label>
+      <input id="pair" type="text" autocomplete="one-time-code" autocapitalize="off" autocorrect="off" spellcheck="false">
+      <button id="register" type="button">註冊 Passkey</button>
+    </template>
+    <div id="pair-controls"></div>
   </details>
   <p role="alert" id="error"></p>
-</form>
+</div>
 <main hidden>
   <header><div id="switcher"><button id="single-tab" aria-pressed="true">單幣</button><button id="pair-tab" aria-pressed="false">多空</button></div><b id="env"></b><span id="sync"></span><button id="notifications" hidden>通知</button><button id="logout">登出</button></header>
   <div id="notice" role="status" hidden></div>

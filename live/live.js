@@ -1,6 +1,7 @@
 'use strict'
 const preview = false
 let token
+const installed = navigator.standalone === true || matchMedia('(display-mode: standalone)').matches
 
 // The public Pages copy has no trading API. Leave registration and login closed.
 const publicPages = location.hostname.endsWith('.github.io')
@@ -21,7 +22,11 @@ async function api(path, body) {
     body: body && JSON.stringify(body), cache: 'no-store',
     signal: AbortSignal.timeout(body ? 60000 : 10000)
   })
-  if (response.status === 401 && !busy) location.reload()
+  if (response.status === 401 && !busy) {
+    // The installed app can resume with an expired in-memory session.
+    // Never retry an initial login failure or a deliberate logout.
+    returnToLogin(installed && !!epoch && path !== 'logout')
+  }
   if (response.status >= 500) throw Error('服務尚未就緒或連線異常')
   const result = await response.json()
   if (!response.ok) throw Error(result.error)
@@ -47,31 +52,88 @@ async function auth(path, body) {
   return result
 }
 
-async function authenticate(register) {
+// Remember only a public credential identifier after a successful ceremony.
+// Never expose the owner's ID through the public options endpoint.
+const hintName = 'tradesque.passkey.id'
+function rememberPasskey(id) {
+  try {
+    if (localStorage.getItem(hintName) === '!' && id) return
+    if (id) localStorage.setItem(hintName, id)
+    else localStorage.removeItem(hintName)
+  } catch { /* Private browsing may disable storage. */ }
+}
+
+function preferPasskey(publicKey) {
+  if (publicKey.allowCredentials?.length) return false
+  try {
+    const id = localStorage.getItem(hintName)
+    if (!id || !/^[A-Za-z0-9_-]{2,1364}$/.test(id)) return false
+    publicKey.allowCredentials = [{type:'public-key', id:decode(id)}]
+    publicKey.hints = ['client-device']
+    return true
+  } catch { return false }
+}
+
+function returnToLogin(reverify = false) {
+  history.replaceState({...history.state, manualLogin:!reverify}, '')
+  location.reload()
+}
+
+let autoRequest
+async function authenticate(register, automatic = false) {
+  let preferred = false
   const controls = document.querySelectorAll('#login button')
   if (!canConnect || $('#sign-in').disabled) return
-  for (const button of controls) button.disabled = true
+  cancelScheduledLogin()
+  autoRequest?.abort()
+  autoRequest = null
+  const request = automatic ? new AbortController() : null
+  if (automatic) autoRequest = request
+  else for (const button of controls) button.disabled = true
   $('#error').textContent = ''
+  $('#login-status').textContent = automatic ? '正在準備自動登入…' : ''
   try {
     if (!window.isSecureContext || !window.PublicKeyCredential) throw Error('請在支援 Passkey 的瀏覽器使用 HTTPS 開啟')
-    const code = $('#pair').value.trim()
+    const code = register ? $('#pair').value.trim() : ''
     if (register && !code) throw Error('請先輸入一次性配對碼')
-    $('#pair').value = ''
+    if (register) $('#pair').value = ''
+    else $('#login details').open = false
     const {ticket, publicKey} = await auth('options', register ? {action:'register', code} : {action:'login'})
+    if (request?.signal.aborted) return
+    if (automatic && document.hidden) {
+      scheduleLogin()
+      return
+    }
+    if (automatic) $('#login-status').textContent = '正在要求通行密鑰。若未出現系統視窗，請點上方按鈕。'
     publicKey.challenge = decode(publicKey.challenge)
     if (register) publicKey.user.id = decode(publicKey.user.id)
-    const key = register ? await navigator.credentials.create({publicKey}) : await navigator.credentials.get({publicKey})
+    else preferred = preferPasskey(publicKey)
+    const key = register ? await navigator.credentials.create({publicKey})
+      : await navigator.credentials.get({publicKey, signal:request?.signal})
+    if (request?.signal.aborted) return
+    // Once the user has verified, finish this ceremony before accepting another.
+    autoRequest = null
+    for (const button of controls) button.disabled = true
     const response = {clientDataJSON:encode(key.response.clientDataJSON)}
     if (register) {
       response.attestationObject = encode(key.response.attestationObject)
     } else {
       response.signature = encode(key.response.signature)
       response.authenticatorData = encode(key.response.authenticatorData)
+      if (!key.response.userHandle?.byteLength) {
+        // Some authenticators omit the handle for a targeted request. Keep
+        // discovery enabled here so the server can still verify the handle.
+        if (preferred) rememberPasskey('!')
+        preferred = false
+        throw Error('此裝置需要選擇帳號，請再按一次「使用 Passkey 登入」')
+      }
       response.userHandle = encode(key.response.userHandle)
     }
     const result = await auth('finish', {ticket, credential:{
       id:key.id, rawId:encode(key.rawId), type:key.type, response
     }})
+    rememberPasskey(encode(key.rawId))
+    preferred = false
     if (register) {
       $('#login details').open = false
       $('#error').textContent = '註冊完成，請使用 Passkey 登入'
@@ -85,18 +147,40 @@ async function authenticate(register) {
     setInterval(refresh, 3000)
     document.addEventListener('visibilitychange', refresh)
   } catch (e) {
+    if (request?.signal.aborted) return
     token = ''
+    if (automatic && ['NotAllowedError', 'AbortError', 'SecurityError'].includes(e.name)) {
+      $('#error').textContent = '請點選「使用 Passkey 登入」繼續'
+      return
+    }
+    if (preferred) rememberPasskey(null)
     $('#error').textContent = e.name === 'NotAllowedError' ? '已取消或未完成 Passkey 驗證' : e.message
   } finally {
-    for (const button of controls) button.disabled = false
+    if (request === autoRequest) autoRequest = null
+    if (!request?.signal.aborted) {
+      $('#login-status').textContent = ''
+      for (const button of controls) button.disabled = false
+    }
   }
 }
 
-$('#login').onsubmit = event => { event.preventDefault(); authenticate(false) }
-$('#register').onclick = () => authenticate(true)
+$('#sign-in').onclick = () => authenticate(false)
+$('#login details').ontoggle = event => {
+  const container = $('#pair-controls')
+  container.replaceChildren()
+  if (!event.target.open || !canConnect) return
+  cancelScheduledLogin()
+  autoRequest?.abort()
+  $('#login-status').textContent = ''
+  container.append($('#pair-template').content.cloneNode(true))
+  $('#register').onclick = () => authenticate(true)
+  $('#pair').onkeydown = e => {
+    if (e.key === 'Enter' && !e.isComposing) authenticate(true)
+  }
+}
 $('#logout').onclick = async () => {
   $('main').hidden = true
-  try { await api('logout', {}) } finally { token = ''; location.reload() }
+  try { await api('logout', {}) } finally { token = ''; returnToLogin() }
 }
 
 // Use fetch for SSE so the Passkey session stays in the Authorization header.
@@ -240,4 +324,38 @@ function startAlerts() {
   $('#dismiss').onclick = () => $('#preferences').close()
   for (const button of pushButtons) button.onclick = () => pushAction(button.id === 'test-push' ? 'test' :
     button.id === 'clear-push' ? 'clear' : button.id)
+}
+
+// A Home Screen app may have separate storage from Safari. Wait for its
+// first visible frame rather than requesting credentials during startup.
+let loginFrame
+function cancelScheduledLogin() {
+  window.removeEventListener('pageshow', scheduleLogin)
+  document.removeEventListener('visibilitychange', scheduleLogin)
+  cancelAnimationFrame(loginFrame)
+}
+
+function scheduleLogin() {
+  cancelScheduledLogin()
+  if (document.hidden) {
+    document.addEventListener('visibilitychange', scheduleLogin)
+    return
+  }
+  loginFrame = requestAnimationFrame(() => {
+    if (document.hidden) return scheduleLogin()
+    if (!token && !$('#login details').open) authenticate(false, true)
+  })
+}
+
+if (canConnect && window.PublicKeyCredential) {
+  if (history.state?.manualLogin) {
+    history.replaceState({...history.state, manualLogin:false}, '')
+  } else {
+    let known = false
+    try { known = !!localStorage.getItem(hintName) } catch { /* Optional hint. */ }
+    if (installed || known) {
+      if (document.readyState === 'complete') scheduleLogin()
+      else window.addEventListener('pageshow', scheduleLogin, {once:true})
+    }
+  }
 }
