@@ -273,6 +273,13 @@
                     <label for="takeProfitPercent">達標停利比例 (%)</label>
                     <input type="number" id="takeProfitPercent" value="100" min="0" max="100" step="any" placeholder="如：30">
                     <small id="tpRemainder" aria-live="polite"></small>
+                    <div id="atrStartGroup" hidden>
+                        <label for="atrAfterTP">ATR 啟動時機</label>
+                        <select id="atrAfterTP" disabled>
+                            <option value="false">保本與 ATR 同步</option>
+                            <option value="true" selected>TP 成交後啟動 ATR</option>
+                        </select>
+                    </div>
                 </div>
             </div>
 
@@ -475,6 +482,11 @@
             return isValid;
         }
 
+        function delayAtrUntilTp() {
+            const start = document.getElementById('atrAfterTP');
+            return !start.disabled && start.value === 'true';
+        }
+
         function updateTpPercent() {
             const enabled = ['none', 'atr_breakeven'].includes(document.getElementById('stopLossMode').value) && Number(document.getElementById('takeProfitR').value) > 0;
             const input = document.getElementById('takeProfitPercent');
@@ -482,6 +494,9 @@
             document.getElementById('tpPercentGroup').style.display = enabled ? 'block' : 'none';
             const percent = enabled ? Number(input.value) : 100;
             const valid = percent > 0 && percent <= 100;
+            const canDelay = enabled && valid && percent < 100 && document.getElementById('stopLossMode').value === 'atr_breakeven';
+            document.getElementById('atrStartGroup').hidden = !canDelay;
+            document.getElementById('atrAfterTP').disabled = !canDelay;
             document.getElementById('tpRemainder').textContent = !valid
                 ? '請輸入大於 0 且不超過 100 的比例'
                 : percent === 100 ? '達標時全部停利' : `剩餘 ${Number((100 - percent).toFixed(8))}% 由 ATR 停損管理`;
@@ -672,6 +687,7 @@
             // 將表單資料轉換為字串格式，類似現有的多空單格式
             const tpPercent = document.getElementById('takeProfitPercent');
             if (!tpPercent.disabled) formData.takeProfitPercent = tpPercent.value;
+            formData.atrAfterTP = String(delayAtrUntilTp());
             const dataString = Object.entries(formData)
                 .map(([key, value]) => `${key}=${encodeURIComponent(value)}`)
                 .join('&');
@@ -710,6 +726,7 @@
                 fixedR: document.getElementById('fixedR').value,
                 fixedStopLossR: document.getElementById('fixedStopLossR').value,
                 takeProfitPercent: document.getElementById('takeProfitPercent').value,
+                atrAfterTPPreference: document.getElementById('atrAfterTP').value,
                 takeProfitR: document.getElementById('takeProfitR').value
             };
             parent.demoStorage.setItem('singleOrderForm', JSON.stringify(formData));
@@ -742,6 +759,7 @@
                 document.getElementById('fixedR').value = formData.fixedR || '';
                 document.getElementById('fixedStopLossR').value = formData.fixedStopLossR || '-1';
                 document.getElementById('takeProfitPercent').value = formData.takeProfitPercent || '100';
+                document.getElementById('atrAfterTP').value = formData.atrAfterTPPreference || 'true';
                 document.getElementById('takeProfitR').value = formData.takeProfitR || '0';
 
                 // 觸發相關的更新邏輯
