@@ -169,22 +169,35 @@
                 <input type="number" id="adjustATR" step="0.1" min="0.1" max="5.0" placeholder="輸入 ATR 倍數">
                 <div class="warning-text">⚠️ ATR 停損模式下無法切換至其他停損模式</div>
             </div>
+            <div class="form-group" id="atrExitGroup">
+                <label for="atrExitMode">出場方式</label>
+                <select id="atrExitMode">
+                    <option value="atr">純 ATR 出場（不掛 TP）</option>
+                    <option value="tp">TP ＋ ATR 比例出場</option>
+                </select>
+            </div>
+            <div class="form-group" id="atrStartGroup">
+                <label for="atrAfterTP">ATR 啟動時機</label>
+                <select id="atrAfterTP">
+                    <option value="false">立即啟動 ATR</option>
+                    <option value="r">達指定 R 啟動 ATR</option>
+                    <option value="true">TP 成交後啟動 ATR</option>
+                </select>
+            </div>
+            <div class="form-group" id="atrThresholdGroup" hidden>
+                <label for="atrActivationR">ATR 啟動 R</label>
+                <input type="number" id="atrActivationR" min="0" step="any" placeholder="如：5" disabled>
+                <small>觸價即啟動，這個條件不會平倉。</small>
+            </div>
             <div class="form-group">
                 <label for="takeProfitR_atr">獲利目標R數 (TP)</label>
-                <input type="number" id="takeProfitR_atr" step="0.1" min="0" placeholder="如：5（可選，0表示不設定）">
+                <input type="number" id="takeProfitR_atr" step="0.1" min="0" placeholder="如：5">
                 <div class="price-type-info">達到此R數時自動獲利了結（0表示不設定TP）</div>
             </div>
             <div class="form-group" id="tpPercentGroup" style="display: none;">
                 <label for="takeProfitPercent">達標停利比例 (%)</label>
                 <input type="number" id="takeProfitPercent" value="100" min="0" max="100" step="any" placeholder="如：30">
                 <small id="tpRemainder" aria-live="polite"></small>
-                <div id="atrStartGroup" hidden>
-                    <label for="atrAfterTP">ATR 啟動時機</label>
-                    <select id="atrAfterTP" disabled>
-                        <option value="false">保本與 ATR 同步</option>
-                        <option value="true">TP 成交後啟動 ATR</option>
-                    </select>
-                </div>
             </div>
             <div class="form-group">
                 <label><input type="checkbox" id="atrBreakevenEnabled" onchange="toggleATRBreakevenInputs()"> 啟用保本</label>
@@ -275,6 +288,67 @@
         </div>
     </div>
 
+    <script>// 共用於單幣新單、掛單和持倉修改。只送出目前模式可見的條件。
+const atrExit = (() => {
+    const field = id => document.getElementById(id);
+    const active = !!field('atrModeInputs');
+    const tp = field(active ? 'takeProfitR_atr' : 'takeProfitR');
+    const percent = field('takeProfitPercent');
+    const exit = field('atrExitMode');
+    const start = field('atrAfterTP');
+    const threshold = field('atrActivationR');
+    const afterFill = start.querySelector('[value="true"]');
+    let preferredStart = 'false';
+
+    function restore(target, timing, activation, mode) {
+        exit.value = mode || (Number(target) > 0 ? 'tp' : 'atr');
+        preferredStart = Number(activation) > 0 ? 'r' : timing;
+        threshold.value = activation || '';
+        update();
+    }
+
+    function update() {
+        const atr = active ? isATRMode : ['none', 'atr_breakeven'].includes(field('stopLossMode').value);
+        const combined = active ? field('atrBreakevenEnabled').checked : field('stopLossMode').value === 'atr_breakeven';
+        const withTp = atr && exit.value === 'tp';
+        const share = Number(percent.value);
+        const canWait = combined && withTp && share > 0 && share < 100;
+        field('atrExitGroup').hidden = field('atrStartGroup').hidden = !atr;
+        tp.disabled = atr && !withTp;
+        tp.closest('.form-group').hidden = tp.disabled;
+        percent.disabled = !withTp;
+        field('tpPercentGroup').style.display = withTp ? 'block' : 'none';
+        afterFill.hidden = afterFill.disabled = !canWait;
+        start.disabled = !atr;
+        start.value = preferredStart === 'true' && !canWait ? 'false' : preferredStart;
+        threshold.disabled = field('atrThresholdGroup').hidden = !atr || start.value !== 'r';
+        field('tpRemainder').textContent = !(share > 0 && share <= 100) ? '停利比例須大於 0 且不超過 100%'
+            : share === 100 ? '達標時全部停利' : '剩餘 ' + Number((100 - share).toFixed(8)) + '% 由 ATR 管理';
+    }
+
+    function validate() {
+        update();
+        let error;
+        if (!percent.disabled && !(Number(tp.value) > 0)) error = '請輸入大於 0 的 TP 目標 R';
+        else if (!percent.disabled && !(Number(percent.value) > 0 && Number(percent.value) <= 100)) error = '停利比例須大於 0 且不超過 100%';
+        else if (!threshold.disabled && !(Number(threshold.value) > 0)) error = '請輸入大於 0 的 ATR 啟動 R';
+        if (error) alert(error);
+        return !error;
+    }
+
+    const afterTP = () => !start.disabled && start.value === 'true';
+    const activation = () => threshold.disabled ? '0' : threshold.value;
+    start.addEventListener('change', () => { preferredStart = start.value; update(); });
+    exit.addEventListener('change', update);
+    percent.addEventListener('input', update);
+    return {restore, update, validate, afterTP, activation,
+        target: () => tp.disabled ? '0' : tp.value || '0',
+        preference: () => preferredStart,
+        summary: () => start.disabled ? '' : '\n' + (tp.disabled ? '純 ATR 出場 · ' : '') +
+            (afterTP() ? 'TP 成交後啟動 ATR' : threshold.disabled ? '立即啟動 ATR' : '達 ' + activation() + 'R 啟動 ATR')
+    };
+})();
+</script>
     <script>
         let tg = window.Telegram.WebApp;
         let orderData = {};
@@ -342,7 +416,7 @@
                 document.getElementById('advancedModeInputs').style.display = 'none';
                 document.getElementById('adjustATR').value = orderData.adjustATR;
                 document.getElementById('takeProfitPercent').value = urlParams.get('takeProfitPercent') || '100';
-                document.getElementById('atrAfterTP').value = urlParams.get('atrAfterTP') || 'false';
+                atrExit.restore(orderData.takeProfitR, urlParams.get('atrAfterTP') || 'false', urlParams.get('atrActivationR'));
                 document.getElementById('takeProfitR_atr').value = orderData.takeProfitR;
                 document.getElementById('atrBreakevenEnabled').checked = enableATRBreakeven;
                 document.getElementById('atrBreakevenActivationR').value = orderData.breakevenActivationR;
@@ -397,7 +471,7 @@
         }
 
         function toggleATRBreakevenInputs() {
-            updateTpPercent();
+            atrExit.update();
             document.getElementById('atrBreakevenInputs').style.display =
                 document.getElementById('atrBreakevenEnabled').checked ? 'block' : 'none';
         }
@@ -434,33 +508,9 @@
             }
         }
 
-        function delayAtrUntilTp() {
-            const start = document.getElementById('atrAfterTP');
-            return !start.disabled && start.value === 'true';
-        }
-
-        function updateTpPercent() {
-            const enabled = isATRMode && Number(document.getElementById('takeProfitR_atr').value) > 0;
-            const input = document.getElementById('takeProfitPercent');
-            input.disabled = !enabled;
-            document.getElementById('tpPercentGroup').style.display = enabled ? 'block' : 'none';
-            const percent = enabled ? Number(input.value) : 100;
-            const valid = percent > 0 && percent <= 100;
-            const canDelay = enabled && valid && percent < 100 && document.getElementById('atrBreakevenEnabled').checked;
-            document.getElementById('atrStartGroup').hidden = !canDelay;
-            document.getElementById('atrAfterTP').disabled = !canDelay;
-            document.getElementById('tpRemainder').textContent = !valid
-                ? '請輸入大於 0 且不超過 100 的比例'
-                : percent === 100 ? '達標時全部停利' : `剩餘 ${Number((100 - percent).toFixed(8))}% 由 ATR 停損管理`;
-            return valid;
-        }
-
-        document.getElementById('takeProfitR_atr').addEventListener('input', updateTpPercent);
-        document.getElementById('takeProfitPercent').addEventListener('input', updateTpPercent);
 
         function validateForm() {
-            if (!updateTpPercent()) {
-                alert('停利比例必須大於 0 且不超過 100%');
+            if (!atrExit.validate()) {
                 return false;
             }
             const stopLossInputType = document.getElementById('stopLossInputType').value;
@@ -589,9 +639,9 @@
             if (isATRMode) {
                 // ATR 模式：修改 ATR 倍數和 TP
                 const adjustATR = document.getElementById('adjustATR').value;
-                const takeProfitR = document.getElementById('takeProfitR_atr').value || '0';
+                const takeProfitR = atrExit.target();
                 data += `&adjustATR=${adjustATR}`;
-                data += `&takeProfitR=${takeProfitR}&atrAfterTP=${delayAtrUntilTp()}&takeProfitPercent=${document.getElementById('takeProfitPercent').disabled ? 100 : document.getElementById('takeProfitPercent').value}`;
+                data += `&takeProfitR=${takeProfitR}&atrAfterTP=${atrExit.afterTP()}&atrActivationR=${atrExit.activation()}&takeProfitPercent=${document.getElementById('takeProfitPercent').disabled ? 100 : document.getElementById('takeProfitPercent').value}`;
                 const atrBreakevenEnabled = document.getElementById('atrBreakevenEnabled').checked;
                 data += `&enableATRBreakeven=${atrBreakevenEnabled}`;
                 data += `&enableBreakeven=${atrBreakevenEnabled}`;
@@ -644,7 +694,7 @@
                 confirmMessage = `確認修改停損模式為 ${modeText}${takeProfitR > 0 ? '，TP為 ' + takeProfitR + 'R' : ''}${stopLossDescription}？`;
             }
 
-            if (confirm(confirmMessage + (delayAtrUntilTp() ? '\nTP 成交後啟動 ATR' : ''))) {
+            if (confirm(confirmMessage + atrExit.summary())) {
                 tg.sendData(data);
             }
         }

@@ -61,14 +61,8 @@ body .btn-danger { background:#531e2a; color:var(--tg-theme-destructive-text-col
 
 /* Only widen the shell while the new-order frame is visible. */
 @media (min-width:960px) {
-  .shell:has(main:not([hidden]) #new:not([hidden])) { max-width:1280px }
+  .shell:has(main:not([hidden]) :is(#new,#orders,#edit):not([hidden])) { max-width:1280px }
   body:has(#singleOrderForm), .container:has(#singleOrderForm) { max-width:none }
-  #singleOrderForm {
-    display:grid;
-    grid-template-columns:repeat(3,minmax(0,1fr));
-    gap:16px 24px;
-    align-items:start;
-  }
   #singleOrderForm .form-group, #singleOrderForm .checkbox-group { margin:0 }
   #singleOrderForm .form-group:has(> #symbol) {
     display:grid;
@@ -82,14 +76,11 @@ body .btn-danger { background:#531e2a; color:var(--tg-theme-destructive-text-col
   #orderPriceGroup .form-row { float:left; width:min(65%,100% - 340px); margin-right:16px }
   #orderPriceGroup .secondary-btn { width:auto; margin-top:27px }
   #priceTypeInfo { display:inline; margin-left:10px }
-  #singleOrderForm :is(#breakevenInputs,#trailingInputs,#takeProfitInput,#fixedRInputs) .form-group + .form-group { margin-top:12px }
+
   #singleOrderForm .checkbox-group, #scalingHint, #singleOrderForm .form-group:has(#cancelEntryOnATR) { order:1 }
   #singleOrderForm .checkbox-group { grid-column:1 }
   #singleOrderForm .checkbox-group label { margin:0 }
-  #singleOrderForm .form-group:has(#cancelEntryOnATR) { grid-column:span 2 }
-  #singleOrderForm:has(#enableScaling:disabled) .form-group:has(#cancelEntryOnATR) { grid-column:3 }
   #validationInfo, #singleOrderForm > button { order:2; margin:0 }
-  #singleOrderForm .submit-btn { grid-column:span 2 }
 }
 @media (min-width:960px) and (max-height:800px) {
   body:has(#singleOrderForm) { padding-block:8px; font-size:14px }
@@ -102,12 +93,11 @@ body .btn-danger { background:#531e2a; color:var(--tg-theme-destructive-text-col
 }
 @media (min-width:960px) and (max-height:660px) {
   .container:has(#singleOrderForm) h2 { display:none }
-  #singleOrderForm :is(#breakevenInputs,#trailingInputs,#takeProfitInput,#fixedRInputs) .form-group + .form-group { margin-top:6px }
+
   #singleOrderForm { row-gap:6px; column-gap:16px }
   #singleOrderForm label { margin-bottom:2px }
   #orderPriceGroup .secondary-btn { margin-top:22px }
   #validationInfo { grid-column:1; align-self:center }
-  #singleOrderForm .submit-btn { grid-column:2 }
 }
 @media (min-width:960px) and (max-height:700px) {
   .shell:has(#new:not([hidden])) :is(header,nav) button { min-height:32px }
@@ -182,4 +172,38 @@ body .btn-danger { background:#531e2a; color:var(--tg-theme-destructive-text-col
   #pair-form input, #pair-form select { min-height:38px; margin-top:3px; padding-block:6px }
   #pair-panel { padding-block:8px }
   .pair-heading { margin-bottom:6px }
+}
+
+@media (min-width:960px) {
+  #orders { display:grid; grid-template-columns:repeat(auto-fit,minmax(380px,1fr)); gap:16px; align-content:start }
+  #orders button { margin:0; grid-template-columns:1fr auto; align-items:center }
+  #orders button span { grid-column:1 / -1 }
+  #orders button small { grid-area:1 / 2; padding:0; border:none; overflow-wrap:anywhere }
+  body:has(.container .info-group), .container:has(> .info-group) { max-width:none }
+  .container:has(> .info-group), #singleOrderForm {
+    display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:12px 18px; align-items:start;
+  }
+  .container:has(> .info-group) > :is(h2,.info-group) { grid-column:1 / -1; margin:0 }
+  .container .info-group {
+    display:grid; grid-template-columns:repeat(4,auto 1fr); gap:6px 12px; padding:12px 16px; align-items:baseline;
+  }
+  .container .info-group > * { margin:0; overflow-wrap:anywhere; font-size:14px }
+  .container .info-group h3 { display:none }
+  .container:has(> .info-group) :is(.form-group,.form-row,.button-group) { min-width:0; margin:0 }
+  .container:has(> .info-group) > .form-row { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px }
+  .container:has(> .info-group) > :is(.form-row,.button-group,.price-type-info) { grid-column:span 2 }
+  .container:has(> .info-group) > .button-group { order:5; align-self:end }
+  .container:has(> .info-group) > .button-group:has(+ .button-group) { grid-column:1 / span 2 }
+  .container :is(#atrModeInputs,#advancedModeInputs,#atrBreakevenInputs,#takeProfitInput,#breakevenInputs,#trailingInputs,#fixedRInputs):not([style*="display: none"]) { display:contents!important }
+  #singleOrderForm .submit-btn { grid-column:span 3 }
+  #singleOrderForm .form-group:has(#cancelEntryOnATR) { grid-column:2 / -1 }
+  #singleOrderForm #validationInfo { grid-column:1 / -1 }
+  .container :is(.price-type-info,small,.warning-text) { line-height:1.35; font-size:12px }
+}
+@media (min-width:960px) and (max-height:800px) {
+  body:has(.container) { padding-block:8px; font-size:14px }
+  .container:has(> .info-group), #singleOrderForm { row-gap:7px }
+  .container:has(> .info-group) :is(input:not([type=checkbox]),select,button) { padding:7px 9px; min-height:36px; font-size:14px }
+  .container label { margin-bottom:3px }
+  .container h2 { font-size:17px }
 }
