@@ -33,6 +33,22 @@ async function api(path, body) {
   return result
 }
 
+// Only a foreground return or an explicit visit can extend a session.
+let renewing = false
+async function renewSession() {
+  if (renewing || !token || document.hidden || $('main').hidden) return
+  renewing = true
+  try {
+    await api('session/renew', {})
+  } catch (error) {
+    if (token && !document.hidden && !$('main').hidden && !busy) {
+      notice('登入期限未確認，請檢查連線後再點「下單」')
+    }
+  } finally {
+    renewing = false
+  }
+}
+
 function decode(value) {
   return Uint8Array.from(atob(value.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0))
 }
@@ -146,6 +162,12 @@ async function authenticate(register, automatic = false) {
     startAlerts()
     setInterval(refresh, 3000)
     document.addEventListener('visibilitychange', refresh)
+    document.addEventListener('visibilitychange', renewSession)
+    window.addEventListener('pageshow', event => { if (event.persisted) renewSession() })
+    window.addEventListener('focus', renewSession)
+    for (const button of document.querySelectorAll('#switcher button, nav [data-tab="new"]')) {
+      button.addEventListener('click', renewSession)
+    }
   } catch (e) {
     if (request?.signal.aborted) return
     token = ''
