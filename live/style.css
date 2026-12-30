@@ -61,8 +61,12 @@ input::placeholder { color:var(--tg-theme-hint-color); opacity:1 }
 body .secondary-btn { color:var(--tg-theme-text-color) }
 body .btn-danger { background:#531e2a; color:var(--tg-theme-destructive-text-color) }
 #orders button { padding:16px 18px; gap:8px }
-#orders button strong { font-size:17px }
+#orders button strong { font-size:17px; white-space:pre-wrap; overflow-wrap:anywhere }
 #orders small { padding-top:9px; border-top:1px solid var(--border) }
+#orders button small.partial-footer {
+  grid-area:auto / 1 / auto / -1; display:flex; align-self:end; align-items:end;
+  justify-content:space-between; gap:10px; overflow-wrap:anywhere;
+}
 #login #pair { -webkit-text-security:disc }
 #login summary { padding:14px 0; cursor:pointer; color:var(--accent) }
 #login button:disabled { opacity:.5 }
@@ -189,6 +193,7 @@ body .btn-danger { background:#531e2a; color:var(--tg-theme-destructive-text-col
 @media (min-width:960px) {
   #orders { display:grid; grid-template-columns:repeat(auto-fit,minmax(380px,1fr)); gap:16px; align-content:start }
   #orders button { margin:0; grid-template-columns:1fr auto; align-items:center }
+  #orders button:has(.partial-footer) strong { grid-column:1 / -1 }
   #orders button span { grid-column:1 / -1 }
   #orders button small { grid-area:1 / 2; padding:0; border:none; overflow-wrap:anywhere }
   body:has(.container .info-group), .container:has(> .info-group) { max-width:none }

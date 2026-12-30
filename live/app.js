@@ -71,18 +71,13 @@ function render() {
     const button = document.createElement('button')
     const title = document.createElement('strong')
     const mode = item.mode === '幣安限價掛單' ? '限價掛單' : item.mode
-    title.append(symbolLabel(f.symbol.replace(/USDT$/i, '')), ' ', sideBadge(f.direction), ' · ',
-      active ? f.leverage + '×' : mode)
-    if (partial) {
-      const badge = document.createElement('b')
-      badge.className = 'partial-badge'
-      badge.textContent = '部分成交'
-      title.append(' ', badge)
-    }
+    title.append(symbolLabel(f.symbol.replace(/USDT$/i, '')), ' ', sideBadge(f.direction))
+    if (active) title.append('  ', f.averageCost || '—', '  ', f.leverage + '×')
+    else title.append(' · ', mode, '  ', f.targetPrice ?? '—')
     if (item.pending) title.append(' · 撤單核對中')
     const detail = document.createElement('span')
-    detail.textContent = active ? '均價 ' + (f.averageCost || '—') + ' · 數量 ' + (partial ? item.filled : f.quantity) :
-      '目標 ' + f.targetPrice + ' · 已成交 ' + item.filled + ' / ' + f.plannedQuantity
+    detail.textContent = active ? '數量 ' + (partial ? item.filled : f.quantity) :
+      '已成交 ' + item.filled + ' / ' + f.plannedQuantity
     if (partial && f.remainingQuantity != null) detail.textContent += ' · 未成交 ' + f.remainingQuantity
     const price = document.createElement('span')
     price.textContent = '現價 ' + (item.price || '—') + ' · 停損 ' + (f.currentStopLoss ?? f.stopLossPrice)
@@ -92,6 +87,13 @@ function render() {
     const id = document.createElement('small')
     id.title = f.id
     id.textContent = displayOrderId(f.id) + (item.pending ? '' : partial ? '　管理剩餘掛單 ›' : '　調整 ›')
+    if (partial) {
+      const badge = document.createElement('b')
+      badge.className = 'partial-badge'
+      badge.textContent = '部分成交'
+      id.className = 'partial-footer'
+      id.append(badge)
+    }
     button.append(title, detail, price, id)
     button.disabled = item.pending
     button.onclick = () => { notice(''); show(tab, item) }
