@@ -13,7 +13,24 @@ document.addEventListener('DOMContentLoaded', async () => {
   const symbol = document.querySelector('#symbol')
   if (!symbol) {
     const leverage = document.querySelector("select#leverage")
-    const value = parent.formParams().leverage
+    const fields = parent.formParams()
+    const value = fields.leverage
+    if (fields.remainingQuantity != null) {
+      document.querySelector('h2').textContent = '單幣 · 部分成交'
+      document.querySelector('#targetPrice').readOnly = true
+      document.querySelector('.btn-danger').textContent = '撤銷未成交餘量'
+      const info = document.querySelector('.info-group')
+      for (const [label, value] of [['已成交', fields.quantity], ['成交均價', fields.averageCost],
+                                    ['未成交', fields.remainingQuantity]]) {
+        const name = document.createElement('div')
+        name.className = 'info-label'
+        name.textContent = label
+        const amount = document.createElement('div')
+        amount.className = 'info-value'
+        amount.textContent = value
+        info.append(name, amount)
+      }
+    }
     if (leverage && value && ![...leverage.options].some(o => o.value === String(value))) {
       leverage.add(new Option(value + "x", value))
     }

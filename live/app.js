@@ -14,7 +14,7 @@ function show(next, order = null) {
   $('#new').hidden = tab !== 'new'
   $('#orders').hidden = tab === 'new' || !!selected
   $('#edit').hidden = !selected
-  if (selected) $('#edit').src = formPath(tab)
+  if (selected) $('#edit').src = formPath(selected.status === 'active' ? 'active' : 'waiting')
   else $('#edit').removeAttribute('src')
   for (const button of document.querySelectorAll('nav button')) {
     button.setAttribute('aria-current', button.dataset.tab === tab)
@@ -26,29 +26,34 @@ function render() {
   if (pairUI.enabled) return
   const list = $('#orders')
   if (list.hidden) return
-  const current = items.filter(item => (item.status === 'active') === (tab === 'active'))
+  const current = items.filter(item => tab === 'active'
+    ? item.status === 'active' || (item.status === 'partially_filled' && item.filled > 0)
+    : item.status !== 'active')
   if (!current.length) {
     list.textContent = tab === 'active' ? '目前無持倉' : '目前無掛單'
     return
   }
   const buttons = current.map(item => {
     const f = item.fields
-    const active = item.status === 'active'
+    const active = tab === 'active'
+    const partial = item.status === 'partially_filled'
     const button = document.createElement('button')
     const title = document.createElement('strong')
     title.className = f.direction
     title.textContent = f.symbol + (f.direction === 'long' ? '  作多' : '  作空') + ' · ' +
-      (active ? f.leverage + '×' : item.mode) + (item.pending ? ' · 撤單核對中' : '')
+      (active ? f.leverage + '×' : item.mode) + (partial ? ' · 部分成交' : '') +
+      (item.pending ? ' · 撤單核對中' : '')
     const detail = document.createElement('span')
-    detail.textContent = active ? '均價 ' + f.averageCost + ' · 數量 ' + f.quantity :
+    detail.textContent = active ? '均價 ' + (f.averageCost || '—') + ' · 數量 ' + (partial ? item.filled : f.quantity) :
       '目標 ' + f.targetPrice + ' · 已成交 ' + item.filled + ' / ' + f.plannedQuantity
+    if (partial && f.remainingQuantity != null) detail.textContent += ' · 未成交 ' + f.remainingQuantity
     const price = document.createElement('span')
     price.textContent = '現價 ' + (item.price || '—') + ' · 停損 ' + (f.currentStopLoss ?? f.stopLossPrice)
     if (item.r !== null) price.textContent += ' · ' + item.r + 'R'
     if (Number(f.atrActivationR) > 0) detail.textContent += ' · 達 ' + f.atrActivationR + 'R 啟動 ATR'
     if (String(f.atrAfterTP) === 'true') detail.textContent += ' · TP 成交後啟動 ATR'
     const id = document.createElement('small')
-    id.textContent = f.id + (item.pending ? '' : '　調整 ›')
+    id.textContent = f.id + (item.pending ? '' : partial ? '　管理剩餘掛單 ›' : '　調整 ›')
     button.append(title, detail, price, id)
     button.disabled = item.pending
     button.onclick = () => { notice(''); show(tab, item) }
