@@ -41,38 +41,47 @@
   <dialog id="preferences" aria-labelledby="notify-title">
     <div class="notify-head"><strong id="notify-title">交易通知</strong><button id="dismiss">關閉</button></div>
     <p id="stream-state">頁內通知連線中…</p>
-    <div class="notify-head"><b>這台裝置的背景推播</b><span id="push-state"></span></div>
-    <p>iPhone 請先加入主畫面，再從主畫面開啟。登出後仍會收到已訂閱的推播。</p>
-    <div id="categories">
-      <b>單幣</b>
-      <label><input type="checkbox" value="entry" checked>掛單受理</label>
-      <label><input type="checkbox" value="fill" checked>進場成交</label>
-      <label><input type="checkbox" value="protect">保護單建立</label>
-      <label><input type="checkbox" value="exit" checked>停利與平倉</label>
-      <label><input type="checkbox" value="adjust">停損調整</label>
-      <label><input type="checkbox" value="scale" checked>加碼成交</label>
-      <label><input type="checkbox" value="cancel" checked>撤單</label>
-      <label><input type="checkbox" value="error" checked>交易異常</label>
-      <b>多空</b>
-      <label><input type="checkbox" value="pair_entry" checked>掛單受理</label>
-      <label><input type="checkbox" value="pair_fill" checked>進場成交</label>
-      <label><input type="checkbox" value="pair_adjust">設定與停損調整</label>
-      <label><input type="checkbox" value="pair_exit" checked>平倉</label>
-      <label><input type="checkbox" value="pair_cancel" checked>撤單</label>
-      <label><input type="checkbox" value="pair_alert" checked>比價到價</label>
-      <label><input type="checkbox" value="pair_error" checked>交易異常</label>
+    <div id="notify-tabs" role="group" aria-label="通知分頁">
+      <button id="log-tab" aria-pressed="true" aria-controls="log-panel">通知紀錄</button>
+      <button id="settings-tab" aria-pressed="false" aria-controls="settings-panel">推播設定</button>
     </div>
-    <label><input type="checkbox" id="details">推播顯示價格、數量或盈虧</label>
-    <p>標題會顯示幣種、方向和事件。頁內通知顯示所有類型。</p>
-    <div id="push-actions">
-      <button id="subscribe" disabled>開啟推播</button>
-      <button id="test-push" disabled>測試推播</button>
-      <button id="unsubscribe" disabled>關閉本機</button>
-      <button id="clear-push" disabled>關閉所有裝置</button>
+    <div id="log-panel">
+      <p id="log-state" role="status"></p>
+      <ol id="history"></ol>
+      <button id="older-events" hidden>載入更多</button>
     </div>
-    <p role="status" id="push-result"></p>
-    <b>本次登入的通知</b>
-    <ol id="history"><li>尚無通知</li></ol>
+    <div id="settings-panel" hidden>
+      <div class="notify-head"><b>這台裝置的背景推播</b><span id="push-state"></span></div>
+      <p>iPhone 請先加入主畫面，再從主畫面開啟。登出後仍會收到已訂閱的推播。</p>
+      <div id="categories">
+        <b>單幣</b>
+        <label><input type="checkbox" value="entry" checked>掛單受理</label>
+        <label><input type="checkbox" value="fill" checked>進場成交</label>
+        <label><input type="checkbox" value="protect">保護單建立</label>
+        <label><input type="checkbox" value="exit" checked>停利與平倉</label>
+        <label><input type="checkbox" value="adjust">停損調整</label>
+        <label><input type="checkbox" value="scale" checked>加碼成交</label>
+        <label><input type="checkbox" value="cancel" checked>撤單</label>
+        <label><input type="checkbox" value="error" checked>交易異常</label>
+        <b>多空</b>
+        <label><input type="checkbox" value="pair_entry" checked>掛單受理</label>
+        <label><input type="checkbox" value="pair_fill" checked>進場成交</label>
+        <label><input type="checkbox" value="pair_adjust">設定與停損調整</label>
+        <label><input type="checkbox" value="pair_exit" checked>平倉</label>
+        <label><input type="checkbox" value="pair_cancel" checked>撤單</label>
+        <label><input type="checkbox" value="pair_alert" checked>比價到價</label>
+        <label><input type="checkbox" value="pair_error" checked>交易異常</label>
+      </div>
+      <label><input type="checkbox" id="details">推播顯示價格、數量或盈虧</label>
+      <p>標題會顯示幣種、方向和事件。頁內通知顯示所有類型。</p>
+      <div id="push-actions">
+        <button id="subscribe" disabled>開啟推播</button>
+        <button id="test-push" disabled>測試推播</button>
+        <button id="unsubscribe" disabled>關閉本機</button>
+        <button id="clear-push" disabled>關閉所有裝置</button>
+      </div>
+      <p role="status" id="push-result"></p>
+    </div>
   </dialog>
   <iframe title="單幣下單" id="new"></iframe>
   <section id="orders" hidden></section>

@@ -224,3 +224,16 @@ body .btn-danger { background:#531e2a; color:var(--tg-theme-destructive-text-col
   .container label { margin-bottom:3px }
   .container h2 { font-size:17px }
 }
+
+#notify-tabs { display:flex; gap:4px; background:#090a0d; border-radius:10px; padding:4px; margin-bottom:12px }
+#notify-tabs button { flex:1; min-height:38px; border-radius:7px }
+#notify-tabs [aria-pressed=true] { background:var(--tg-theme-button-color); color:var(--accent) }
+#preferences[open]:has(#log-panel:not([hidden])) { display:flex; flex-direction:column; height:min(700px,88dvh) }
+#log-panel { min-height:0; overflow-y:auto; overscroll-behavior:contain; overflow-wrap:anywhere }
+#log-state, #history time { display:block; color:#a6acbd; font-size:12px }
+#history li { padding:12px 0; margin:0; font-variant-numeric:tabular-nums }
+#history strong { display:block; margin:3px 0; font-size:15px; color:white }
+#history [data-kind=exit] strong { color:var(--accent) }
+#history [data-kind=error] strong { color:var(--tg-theme-destructive-text-color) }
+#alerts small, #history small { white-space:pre-line; line-height:1.65 }
+#older-events { width:100%; border-radius:8px; background:var(--tg-theme-secondary-bg-color) }

@@ -207,21 +207,98 @@ $('#logout').onclick = async () => {
 
 // Use fetch for SSE so the Passkey session stays in the Authorization header.
 let streamController, lastEvent = ''
-function showEvent(item) {
+let historyRequest = 0, historyCursor = null
+const historyIds = new Set()
+
+function addHistory(item, newest) {
+  if (historyIds.has(item.id)) return
+  historyIds.add(item.id)
   const list = $('#history')
-  if (!lastEvent) list.replaceChildren()
-  lastEvent = item.id
   const row = document.createElement('li')
+  const stamp = document.createElement('time')
+  const date = new Date(item.at * 1000)
+  stamp.dateTime = date.toISOString()
+  stamp.textContent = date.toLocaleString('zh-TW', {hour12:false})
+  const heading = document.createElement('strong')
+  heading.textContent = item.title
+  const body = document.createElement('small')
+  for (const line of item.body.split('\n')) {
+    if (body.childNodes.length) body.append('\n')
+    const amount = /^(?:已實現損益|淨損益) (-?[0-9.]+) USDT/.exec(line)
+    if (!amount || !Number(amount[1])) {
+      body.append(line)
+      continue
+    }
+    const value = document.createElement('span')
+    value.className = Number(amount[1]) > 0 ? 'profit' : 'loss'
+    value.textContent = line
+    body.append(value)
+  }
+  row.dataset.id = item.id
+  row.dataset.kind = item.kind.replace(/^pair_/, '')
+  row.append(stamp, heading, body)
+  if (newest) list.prepend(row)
+  else list.append(row)
+  if (list.childElementCount > 1000) {
+    historyIds.delete(list.lastChild.dataset.id)
+    list.lastChild.remove()
+  }
+}
+
+async function loadHistory(older = false) {
+  const request = ++historyRequest
+  const more = $('#older-events')
+  const state = $('#log-state')
+  if (!older) {
+    historyIds.clear()
+    historyCursor = null
+    $('#history').replaceChildren()
+    more.hidden = true
+  }
+  state.textContent = '讀取中…'
+  more.disabled = true
+  try {
+    const result = await api('events?history=1' + (historyCursor ? '&before=' + encodeURIComponent(historyCursor) : ''))
+    if (request !== historyRequest) return
+    for (const event of result.events) addHistory(event, false)
+    historyCursor = result.before
+    more.hidden = !historyCursor
+    more.textContent = '載入更多'
+    state.textContent = result.storageError ? '主機儲存異常，紀錄可能不完整' :
+      historyIds.size ? '保留最近 ' + result.limit.toLocaleString('zh-TW') + ' 筆 · 依裝置時間顯示' : '尚無通知'
+  } catch {
+    if (request !== historyRequest) return
+    state.textContent = '無法取得通知紀錄'
+    more.textContent = '重試'
+    more.hidden = false
+  } finally {
+    if (request === historyRequest) more.disabled = false
+  }
+}
+
+function notificationTab(history) {
+  $('#log-tab').setAttribute('aria-pressed', history)
+  $('#settings-tab').setAttribute('aria-pressed', !history)
+  $('#log-panel').hidden = !history
+  $('#settings-panel').hidden = history
+  $('#preferences').scrollTop = 0
+  if (history) loadHistory()
+  else pushAction('status')
+}
+
+function showEvent(item) {
+  lastEvent = item.id
+  if ($('#preferences').open && !$('#log-panel').hidden) {
+    addHistory(item, true)
+    if ($('#log-state').textContent === '尚無通知') $('#log-state').textContent = '依裝置時間顯示'
+  }
   const text = document.createElement('small')
   text.textContent = item.body
-  row.append(new Date(item.at * 1000).toLocaleTimeString('zh-TW'), '  ', item.title, text)
-  list.prepend(row)
-  if (list.children.length > 50) list.lastChild.remove()
   const alert = document.createElement('button')
   alert.dataset.kind = item.kind.replace(/^pair_/, "")
   const close = document.createElement('span')
   close.textContent = '×'
-  alert.append(close, item.title, text.cloneNode(true))
+  alert.append(close, item.title, text)
   alert.onclick = () => alert.remove()
   $('#alerts').prepend(alert)
   if (alert.dataset.kind !== 'error') setTimeout(() => alert.remove(), 5500)
@@ -337,11 +414,23 @@ async function pushAction(action) {
 
 function startAlerts() {
   listen()
-  document.addEventListener('visibilitychange', () => { if (!document.hidden && token) listen() })
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden || !token) return
+    listen()
+    if ($('#preferences').open && !$('#log-panel').hidden) loadHistory()
+  })
   $('#notifications').hidden = false
   $('#notifications').onclick = () => {
     $('#preferences').showModal()
-    pushAction('status')
+    notificationTab(true)
+  }
+  $('#log-tab').onclick = () => notificationTab(true)
+  $('#settings-tab').onclick = () => notificationTab(false)
+  $('#older-events').onclick = () => loadHistory(!!historyCursor)
+  $('#preferences').onclose = () => {
+    historyRequest++
+    historyIds.clear()
+    $('#history').replaceChildren()
   }
   $('#dismiss').onclick = () => $('#preferences').close()
   for (const button of pushButtons) button.onclick = () => pushAction(button.id === 'test-push' ? 'test' :

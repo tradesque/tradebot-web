@@ -82,7 +82,10 @@ function render() {
     const price = document.createElement('span')
     price.textContent = '現價 ' + (item.price || '—') + ' · 停損 ' + (f.currentStopLoss ?? f.stopLossPrice)
     if (item.r != null) price.append(' · ', pnlLabel(item.r))
-    if (Number(f.atrActivationR) > 0) detail.textContent += ' · 達 ' + f.atrActivationR + 'R 啟動 ATR'
+    if (String(f.atrCloseExit) === 'true') {
+      detail.textContent += ' · ' + f.period + ' 收線' + (f.atrCloseStop != null ? ' ATR ' + f.atrCloseStop : '') +
+        ' · 達 ' + f.atrActivationR + 'R 改觸價'
+    } else if (Number(f.atrActivationR) > 0) detail.textContent += ' · 達 ' + f.atrActivationR + 'R 啟動 ATR'
     if (String(f.atrAfterTP) === 'true') detail.textContent += ' · TP 成交後啟動 ATR'
     const id = document.createElement('small')
     id.title = f.id
@@ -175,7 +178,8 @@ async function submitForm(raw, source) {
     const target = data.enableFixedR === 'true' ? data.fixedR : data.takeProfitR
     const usesAtr = data.enableATRBreakeven === 'true' || ![data.enableFixedR, data.enableBreakeven, data.enableTrailing].includes('true')
     const takeProfit = Number(target) > 0 ? '停利 ' + target + 'R × ' + (data.takeProfitPercent || 100) + '%' : usesAtr ? '純 ATR 出場（不掛 TP）' : '未設 R 倍數停利'
-    const atr = Number(data.atrActivationR) > 0 ? ' · 達 ' + data.atrActivationR + 'R 啟動 ATR'
+    const atr = data.atrCloseExit === 'true' ? ' · ATR 達 ' + data.atrActivationR + 'R 前看 ' + data.period + ' 收線，達標後觸價'
+      : Number(data.atrActivationR) > 0 ? ' · 達 ' + data.atrActivationR + 'R 啟動 ATR'
       : data.atrAfterTP === 'true' ? ' · TP 成交後啟動 ATR' : ''
     if (!confirm([preview ? '模擬下單' : testnet ? '測試網下單' : 'live 下單', data.symbol + ' ' +
       (data.direction === 'long' ? '【多】' : '【空】') + ' ' + data.leverage + '×',
