@@ -36,7 +36,7 @@ function buildOrder(data, previous) {
   else Object.assign(fields, {targetPrice: entry, stopLossPrice: stop, plannedQuantity: quantity})
   return {
     fields, price, filled: 0, status: active ? 'active' : 'waiting_entry',
-    mode: data.priceType === 'trigger_market' ? '觸價市價' : '限價',
+    mode: data.priceType === 'trigger_market' ? '觸價市價' : '限價掛單',
     r: active ? previous?.r ?? 0 : null
   }
 }

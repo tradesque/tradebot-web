@@ -93,6 +93,7 @@
         .form-row .form-group {
             flex: 1;
         }
+        .side-badge { display: inline-block; border: 1px solid currentColor; border-radius: 4px; padding: 0 3px; }
     </style>
 <link rel="stylesheet" href="./style.css"></head>
 <body>
@@ -351,7 +352,7 @@ const atrExit = (() => {
             const urlParams = new URLSearchParams(parent.formParams());
             orderData = {
                 id: urlParams.get('id') || '',
-                symbol: decodeURIComponent(urlParams.get('symbol') || ''),
+                symbol: decodeURIComponent(urlParams.get('symbol') || '').replace(/USDT$/i, ''),
                 direction: urlParams.get('direction') || '',
                 targetPrice: urlParams.get('targetPrice') || '',
                 stopLossPrice: urlParams.get('stopLossPrice') || '',
@@ -377,8 +378,13 @@ const atrExit = (() => {
             };
 
             // 填入訂單資訊
-            document.getElementById('orderId').textContent = orderData.id;
-            document.getElementById('symbolDirection').textContent = `${orderData.symbol} (${orderData.direction === 'long' ? '作多' : '作空'})`;
+            const orderId = document.getElementById('orderId');
+            orderId.textContent = urlParams.get('displayId') || orderData.id;
+            orderId.title = orderData.id;
+            const side = document.createElement('b');
+            side.className = orderData.direction === 'long' ? 'side-badge long' : 'side-badge short';
+            side.textContent = orderData.direction === 'long' ? '多' : '空';
+            document.getElementById('symbolDirection').replaceChildren(orderData.symbol, ' ', side);
             document.getElementById('plannedQuantity').textContent = orderData.plannedQuantity;
 
             // 設定當前參數值
@@ -621,7 +627,7 @@ const atrExit = (() => {
         }
 
         function cancelOrder() {
-            const confirmMessage = `確認取消掛單 ${orderData.symbol} ${orderData.direction === 'long' ? '作多' : '作空'}？`;
+            const confirmMessage = `確認取消掛單 ${orderData.symbol} ${orderData.direction === 'long' ? '【多】' : '【空】'}？`;
             if (confirm(confirmMessage)) {
                 const data = `cancelOrder=${orderData.id}`;
                 tg.sendData(data);

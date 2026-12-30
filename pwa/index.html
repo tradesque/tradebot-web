@@ -60,8 +60,8 @@
     <div class="pair-heading"><h2 id="pair-title">多空下單</h2><button id="pair-back" hidden>返回清單</button></div>
     <form id="pair-form" autocomplete="off">
       <datalist id="pair-symbols"></datalist>
-      <label><span class="long">作多 A</span><input name="long" list="pair-symbols" required placeholder="BTC" autocapitalize="characters" spellcheck="false"></label>
-      <label><span class="short">作空 B</span><input name="short" list="pair-symbols" required placeholder="ETH" autocapitalize="characters" spellcheck="false"></label>
+      <label><span class="side-badge long">多</span> A<input name="long" list="pair-symbols" required placeholder="BTC" autocapitalize="characters" spellcheck="false"></label>
+      <label><span class="side-badge short">空</span> B<input name="short" list="pair-symbols" required placeholder="ETH" autocapitalize="characters" spellcheck="false"></label>
       <div class="pair-quote"><div>即時比價 A / B <b id="pair-ratio">—</b><small id="pair-prices">請選擇兩個不同幣種</small></div><button type="button" id="pair-flip">互換</button></div>
       <label>進場方式<select name="mode"><option value="market">立即市價</option><option value="book_slices">第一檔分批</option><option value="trigger_market">觸價雙腿市價</option></select></label>
       <label>掛單比價 ≤<input name="limitOrderPrice" type="number" inputmode="decimal" step="any" min="0" required placeholder="A / B"></label>

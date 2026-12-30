@@ -60,7 +60,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     running = true
     try {
       const result = await parent.api('quote?symbol=' + encodeURIComponent(code))
-      if (code === name()) output.textContent = code + 'USDT  ·  ' + result.price
+      if (code === name()) output.textContent = code + '  ·  ' + result.price
     } catch {
       output.textContent = '報價暫不可用'
     } finally { running = false }

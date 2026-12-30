@@ -103,6 +103,9 @@
             font-size: 12px;
             margin-top: 10px;
         }
+        .side-badge { display: inline-block; border: 1px solid currentColor; border-radius: 4px; padding: 0 3px; }
+        .profit { color: #178750; }
+        .loss { color: #d63a48; }
     </style>
 </head>
 <body>
@@ -302,7 +305,7 @@
             const urlParams = new URLSearchParams(window.location.search);
             orderData = {
                 id: urlParams.get('id') || '',
-                symbol: decodeURIComponent(urlParams.get('symbol') || ''),
+                symbol: decodeURIComponent(urlParams.get('symbol') || '').replace(/USDT$/i, ''),
                 direction: urlParams.get('direction') || '',
                 quantity: urlParams.get('quantity') || '',
                 averageCost: urlParams.get('averageCost') || '',
@@ -326,8 +329,13 @@
             };
 
             // 填入訂單資訊
-            document.getElementById('orderId').textContent = orderData.id;
-            document.getElementById('symbolDirection').textContent = `${orderData.symbol} (${orderData.direction === 'long' ? '作多' : '作空'})`;
+            const orderId = document.getElementById('orderId');
+            orderId.textContent = urlParams.get('displayId') || orderData.id;
+            orderId.title = orderData.id;
+            const side = document.createElement('b');
+            side.className = orderData.direction === 'long' ? 'side-badge long' : 'side-badge short';
+            side.textContent = orderData.direction === 'long' ? '多' : '空';
+            document.getElementById('symbolDirection').replaceChildren(orderData.symbol, ' ', side);
             document.getElementById('currentQuantity').textContent = orderData.quantity;
             document.getElementById('averageCost').textContent = orderData.averageCost;
             document.getElementById('currentStopLoss').textContent = orderData.currentStopLoss;
@@ -335,7 +343,10 @@
             document.getElementById('leverage').textContent = `${orderData.leverage}x`;
             document.getElementById('atrPeriod').textContent = orderData.period;
             document.getElementById('enableScaling').textContent = (orderData.enableScaling === 'true' || orderData.enableScaling === 'True') ? '已啟用' : '未啟用';
-            document.getElementById('realizedProfit').textContent = `$${orderData.realizedProfit}`;
+            const profit = document.getElementById('realizedProfit');
+            profit.textContent = orderData.realizedProfit === '' ? '—' : `$${orderData.realizedProfit}`;
+            if (orderData.realizedProfit > 0) profit.classList.add('profit');
+            if (orderData.realizedProfit < 0) profit.classList.add('loss');
 
             // 判斷停損模式並顯示對應的修改區塊
             const enableBreakeven = (orderData.enableBreakeven === 'true' || orderData.enableBreakeven === 'True');
@@ -630,7 +641,7 @@
         }
 
         function manualClose() {
-            const confirmMessage = `確認手動平倉 ${orderData.symbol} ${orderData.direction === 'long' ? '作多' : '作空'} 部位？`;
+            const confirmMessage = `確認手動平倉 ${orderData.symbol} ${orderData.direction === 'long' ? '【多】' : '【空】'} 部位？`;
             if (confirm(confirmMessage)) {
                 const data = `closeOrder=${orderData.id}`;
                 tg.sendData(data);

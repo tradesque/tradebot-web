@@ -29,6 +29,18 @@ nav button[aria-current=true], #login button { background:var(--tg-theme-button-
 #login input,#login button { font-size:16px; display:block; margin:10px 0; padding:14px; width:100%; border-radius:10px; border:1px solid var(--border) }
 #error,.short { color:var(--tg-theme-destructive-text-color) }
 .long { color:var(--accent) }
+.order-symbol { color:#fff; font-weight:inherit }
+.partial-badge {
+  display:inline-block; vertical-align:middle; white-space:nowrap; padding:2px 6px; border:1px solid currentColor;
+  border-radius:4px; color:#ffda55; font-size:13px; line-height:1.4; font-weight:600;
+}
+.side-badge {
+  display:inline-grid; place-items:center; box-sizing:border-box; vertical-align:middle;
+  width:1.55em; height:1.55em; padding:0; border:1px solid currentColor; border-radius:4px;
+  font-size:14px; line-height:1; font-weight:600;
+}
+.profit { color:#49db91 }
+.loss { color:#ff727d }
 #orders { padding:16px }
 #orders button { display:grid; width:100%; text-align:left; gap:6px; border:1px solid var(--border); border-radius:14px; background:var(--tg-theme-secondary-bg-color); margin-bottom:12px; padding:16px }
 #orders span,#orders small { font-size:14px; font-weight:400; font-variant-numeric:tabular-nums }

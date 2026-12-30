@@ -3,6 +3,37 @@ const $ = selector => document.querySelector(selector)
 let epoch, testnet, tab, selected, items = []
 let busy = false, lastSync = 0, refreshing = false
 
+// Keep the original ID for all trading requests. Disambiguate across both tabs.
+function displayOrderId(id) {
+  if (!/^single_\d{7,}$/.test(id)) return id
+  const digits = id.slice(7)
+  let length = 6
+  while (length < digits.length && items.some(({fields}) =>
+    fields.id !== id && fields.id.endsWith(digits.slice(-length)))) length++
+  return '#' + digits.slice(-length)
+}
+
+function symbolLabel(symbol) {
+  const label = document.createElement('b')
+  label.className = 'order-symbol'
+  label.textContent = symbol
+  return label
+}
+
+function sideBadge(direction) {
+  const badge = document.createElement('b')
+  badge.className = 'side-badge ' + direction
+  badge.textContent = direction === 'long' ? '多' : '空'
+  return badge
+}
+
+function pnlLabel(value) {
+  const label = document.createElement('b')
+  label.className = value > 0 ? 'profit' : value < 0 ? 'loss' : ''
+  label.textContent = value == null ? '—' : (value > 0 ? '+' : '') + value + 'R'
+  return label
+}
+
 function notice(message) {
   $('#notice').textContent = message
   $('#notice').hidden = !message
@@ -39,21 +70,28 @@ function render() {
     const partial = item.status === 'partially_filled'
     const button = document.createElement('button')
     const title = document.createElement('strong')
-    title.className = f.direction
-    title.textContent = f.symbol + (f.direction === 'long' ? '  作多' : '  作空') + ' · ' +
-      (active ? f.leverage + '×' : item.mode) + (partial ? ' · 部分成交' : '') +
-      (item.pending ? ' · 撤單核對中' : '')
+    const mode = item.mode === '幣安限價掛單' ? '限價掛單' : item.mode
+    title.append(symbolLabel(f.symbol.replace(/USDT$/i, '')), ' ', sideBadge(f.direction), ' · ',
+      active ? f.leverage + '×' : mode)
+    if (partial) {
+      const badge = document.createElement('b')
+      badge.className = 'partial-badge'
+      badge.textContent = '部分成交'
+      title.append(' ', badge)
+    }
+    if (item.pending) title.append(' · 撤單核對中')
     const detail = document.createElement('span')
     detail.textContent = active ? '均價 ' + (f.averageCost || '—') + ' · 數量 ' + (partial ? item.filled : f.quantity) :
       '目標 ' + f.targetPrice + ' · 已成交 ' + item.filled + ' / ' + f.plannedQuantity
     if (partial && f.remainingQuantity != null) detail.textContent += ' · 未成交 ' + f.remainingQuantity
     const price = document.createElement('span')
     price.textContent = '現價 ' + (item.price || '—') + ' · 停損 ' + (f.currentStopLoss ?? f.stopLossPrice)
-    if (item.r !== null) price.textContent += ' · ' + item.r + 'R'
+    if (item.r != null) price.append(' · ', pnlLabel(item.r))
     if (Number(f.atrActivationR) > 0) detail.textContent += ' · 達 ' + f.atrActivationR + 'R 啟動 ATR'
     if (String(f.atrAfterTP) === 'true') detail.textContent += ' · TP 成交後啟動 ATR'
     const id = document.createElement('small')
-    id.textContent = f.id + (item.pending ? '' : partial ? '　管理剩餘掛單 ›' : '　調整 ›')
+    id.title = f.id
+    id.textContent = displayOrderId(f.id) + (item.pending ? '' : partial ? '　管理剩餘掛單 ›' : '　調整 ›')
     button.append(title, detail, price, id)
     button.disabled = item.pending
     button.onclick = () => { notice(''); show(tab, item) }
@@ -79,7 +117,7 @@ async function refresh() {
     }
     epoch = result.epoch
     testnet = result.testnet
-    $('#env').textContent = preview ? '模擬版' : testnet ? '測試網' : '實盤'
+    $('#env').textContent = preview ? '模擬版' : testnet ? '測試網' : 'live'
     $('#env').classList.toggle('live', !testnet)
     lastSync = Date.now()
     $('#sync').textContent = preview ? '不會送單' : '已同步'
@@ -100,7 +138,10 @@ async function refresh() {
   }
 }
 
-function formParams() { return selected?.fields || {} }
+function formParams() {
+  if (!selected) return {}
+  return {...selected.fields, displayId: displayOrderId(selected.fields.id)}
+}
 let marketRequest
 function loadSymbols() {
   marketRequest ??= api('symbols')
@@ -126,7 +167,7 @@ async function submitForm(raw, source) {
     action = data.closeOrder ? 'close' : data.cancelOrder ? 'cancel' : 'modify'
     delete data.id
   } else {
-    const type = {market:'市價', limit:'限價', trigger_market:'觸價市價'}[data.priceType]
+    const type = {market:'市價', limit:'限價掛單', trigger_market:'觸價市價'}[data.priceType]
     const entry = data.priceType === 'market' ? '' : ' ' + data.orderPrice
     const stop = data.stopLossType === 'percent' ? data.stopLossPercent + '%' : data.stopLossPrice
     const target = data.enableFixedR === 'true' ? data.fixedR : data.takeProfitR
@@ -134,8 +175,8 @@ async function submitForm(raw, source) {
     const takeProfit = Number(target) > 0 ? '停利 ' + target + 'R × ' + (data.takeProfitPercent || 100) + '%' : usesAtr ? '純 ATR 出場（不掛 TP）' : '未設 R 倍數停利'
     const atr = Number(data.atrActivationR) > 0 ? ' · 達 ' + data.atrActivationR + 'R 啟動 ATR'
       : data.atrAfterTP === 'true' ? ' · TP 成交後啟動 ATR' : ''
-    if (!confirm([preview ? '模擬下單' : testnet ? '測試網下單' : '實盤下單', data.symbol + 'USDT ' +
-      (data.direction === 'long' ? '作多' : '作空') + ' ' + data.leverage + '×',
+    if (!confirm([preview ? '模擬下單' : testnet ? '測試網下單' : 'live 下單', data.symbol + ' ' +
+      (data.direction === 'long' ? '【多】' : '【空】') + ' ' + data.leverage + '×',
       type + entry, '風險 ' + data.R + ' USDT · 停損 ' + stop, takeProfit + atr].join('\n'))) return
   }
   busy = true
@@ -146,7 +187,7 @@ async function submitForm(raw, source) {
       id: selected?.fields.id, revision: selected?.revision, data})
     await refresh()
     show(action === 'new' ? (data.priceType === 'market' ? 'active' : 'waiting') : tab)
-    notice(result.message)
+    notice(result.message.replace(/single_\d+/g, displayOrderId))
   } catch (e) {
     notice(preview ? e.message : e.message + '。如已送出，請先查核交易所狀態，勿重送。')
   } finally {

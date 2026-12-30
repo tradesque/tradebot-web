@@ -154,19 +154,20 @@ const pairUI = (() => {
     list.replaceChildren(...current.map(row => {
       const f = row.fields
       const button = document.createElement('button')
-      const line = text => {
+      const line = (...parts) => {
         const span = document.createElement('span')
-        span.textContent = text
+        span.append(...parts)
         button.append(span)
       }
-      button.textContent = '多 ' + f.long + '  /  空 ' + f.short + '　' + (modes[f.mode] || '')
+      button.append(sideBadge('long'), ' ', symbolLabel(f.long), ' / ',
+        sideBadge('short'), ' ', symbolLabel(f.short), '　', modes[f.mode] || '')
       line('目前比價 ' + fmt(row.ratio))
       if (row.group === 'alert') {
         line((f.direction === 'up' ? '向上' : '向下') + '穿越 ' + f.alert_price + '　' + f.memo)
       } else {
         if (row.group === 'active') {
           line('多 ' + f.longQty + ' × ' + f.longPrice + '　空 ' + f.shortQty + ' × ' + f.shortPrice)
-          line('浮動 ' + (row.pnl == null ? '—' : (row.pnl / f.RPercent).toFixed(2) + 'R') +
+          line('浮動 ', pnlLabel(row.pnl == null ? null : (row.pnl / f.RPercent).toFixed(2)),
             '　MFE ' + (row.mfe == null ? '—' : (row.mfe / f.RPercent).toFixed(2) + 'R'))
         } else line('目標 ≤ ' + f.limitOrderPrice + '　已成交 / 剩餘 ' + fmt(f.filled) + ' / ' + fmt(f.remaining) + ' USDT')
         line('風險 ' + f.R + ' USDT　' + f.Leverage + '×　SL ' + fmt(f.SL / f.RPercent) + 'R　TP ' + fmt(f.TP / f.RPercent) + 'R')
@@ -223,7 +224,7 @@ const pairUI = (() => {
     const f = {...row?.fields, ...data}
     const verb = action === 'close' ? '兩腳市價平倉' : action === 'cancel' ? (group === 'alert' ? '刪除提醒' : '撤銷未成交餘量')
       : action === 'modify' ? '儲存修改' : group === 'alert' ? '新增提醒' : modes[f.mode]
-    const lines = [(preview ? '模擬' : testnet ? '測試網' : '實盤') + ' · ' + verb, '作多 ' + f.long + ' ／ 作空 ' + f.short]
+    const lines = [(preview ? '模擬' : testnet ? '測試網' : 'live') + ' · ' + verb, '【多】' + f.long + ' ／ 【空】' + f.short]
     if (row) lines.push('編號 ' + row.id)
     if (group === 'alert') lines.push('提醒比價 ' + f.alert_price)
     if (group === 'waiting') {
