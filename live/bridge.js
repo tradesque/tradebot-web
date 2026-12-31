@@ -11,6 +11,26 @@ document.addEventListener('DOMContentLoaded', async () => {
   }
   document.addEventListener('submit', e => e.preventDefault())
   const symbol = document.querySelector('#symbol')
+  const stop = document.querySelector('#stopLossPrice, #stopLossPriceInput')
+  const stopType = document.querySelector('#stopLossType, #stopLossInputType')
+  const priceType = document.querySelector('#priceType')
+  const entry = document.querySelector('#orderPrice, #targetPrice')
+  const distance = document.createElement('small')
+  distance.id = 'stopDistance'
+  distance.setAttribute('aria-live', 'polite')
+  stop.after(distance)
+  let marketPrice
+  function showDistance() {
+    const base = priceType?.value === 'market' ? marketPrice
+      : entry ? entry.value : document.querySelector('#averageCost').textContent
+    distance.textContent = stopType.value === 'price' ? parent.stopDistance(base, stop.value) : ''
+  }
+  stop.addEventListener('input', showDistance)
+  entry?.addEventListener('input', showDistance)
+  stopType.addEventListener('change', showDistance)
+  priceType?.addEventListener('change', showDistance)
+  document.querySelector('#orderPriceGroup button')?.addEventListener('click', showDistance)
+  window.addEventListener('load', showDistance)
   if (!symbol) {
     const leverage = document.querySelector("select#leverage")
     const fields = parent.formParams()
@@ -47,7 +67,12 @@ document.addEventListener('DOMContentLoaded', async () => {
   symbol.after(list)
   symbol.setAttribute('list', list.id)
   const name = () => symbol.value.trim().toUpperCase()
-  symbol.oninput = () => { output.textContent = '' }
+  function resetQuote() {
+    output.textContent = ''
+    marketPrice = undefined
+    showDistance()
+  }
+  symbol.addEventListener('input', resetQuote)
   const markets = new Set()
   let running = false
   async function update() {
@@ -60,8 +85,13 @@ document.addEventListener('DOMContentLoaded', async () => {
     running = true
     try {
       const result = await parent.api('quote?symbol=' + encodeURIComponent(code))
-      if (code === name()) output.textContent = code + '  ·  ' + result.price
+      if (code !== name()) return
+      marketPrice = result.price
+      output.textContent = code + '  ·  ' + marketPrice
+      showDistance()
     } catch {
+      if (code !== name()) return
+      resetQuote()
       output.textContent = '報價暫不可用'
     } finally { running = false }
   }
@@ -76,7 +106,10 @@ document.addEventListener('DOMContentLoaded', async () => {
       clearTimeout(debounce)
       debounce = setTimeout(update, 300)
     })
-    document.querySelector('#chineseSymbolSelect').addEventListener('change', update)
+    document.querySelector('#chineseSymbolSelect').addEventListener('change', () => {
+      resetQuote()
+      update()
+    })
     setTimeout(update, 0)
     setInterval(update, 3000)
   } catch { output.textContent = '幣種清單暫不可用，請重新登入' }

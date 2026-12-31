@@ -13,6 +13,12 @@ function displayOrderId(id) {
   return '#' + digits.slice(-length)
 }
 
+function stopDistance(entry, stop) {
+  const base = Number(entry), price = Number(stop)
+  if (!(base > 0 && price > 0 && Number.isFinite(base) && Number.isFinite(price))) return ''
+  return (Math.abs(price - base) / base * 100).toFixed(2) + '%'
+}
+
 function symbolLabel(symbol) {
   const label = document.createElement('b')
   label.className = 'order-symbol'
@@ -80,7 +86,10 @@ function render() {
       '已成交 ' + item.filled + ' / ' + f.plannedQuantity
     if (partial && f.remainingQuantity != null) detail.textContent += ' · 未成交 ' + f.remainingQuantity
     const price = document.createElement('span')
-    price.textContent = '現價 ' + (item.price || '—') + ' · 停損 ' + (f.currentStopLoss ?? f.stopLossPrice)
+    const stop = f.currentStopLoss ?? f.stopLossPrice
+    const distance = stopDistance(active ? f.averageCost : f.targetPrice, stop)
+    price.textContent = '現價 ' + (item.price || '—') + ' · 停損 ' + (stop ?? '—')
+    if (distance) price.append(' · ', distance)
     if (item.r != null) price.append(' · ', pnlLabel(item.r))
     if (String(f.atrCloseExit) === 'true') {
       detail.textContent += ' · ' + f.period + ' 收線' + (f.atrCloseStop != null ? ' ATR ' + f.atrCloseStop : '') +

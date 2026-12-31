@@ -46,6 +46,7 @@ nav button[aria-current=true], #login button { background:var(--tg-theme-button-
 #orders span,#orders small { font-size:14px; font-weight:400; font-variant-numeric:tabular-nums }
 body:not(.shell) { padding:16px; max-width:500px; margin:auto }
 body .form-group { min-width:0 }
+#stopDistance:not(:empty) { display:block; margin-top:4px; font-size:14px; font-variant-numeric:tabular-nums }
 body input:not([type=checkbox]),body select { font-size:16px; min-height:46px; background-color:var(--tg-theme-secondary-bg-color)!important; color:var(--tg-theme-text-color)!important; border-color:var(--border)!important }
 body input[type=checkbox] { width:19px; height:19px; vertical-align:middle; accent-color:var(--accent) }
 body h2 { margin:0 0 14px; font-size:20px }
