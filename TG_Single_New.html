@@ -235,12 +235,10 @@
                 <div class="form-group">
                     <label for="breakevenActivationR">保本條件（R數）</label>
                     <input type="number" id="breakevenActivationR" placeholder="如：2" step="0.1" min="0.1">
-                    <div class="price-type-info">達到此R數時觸發保本停損調整</div>
                 </div>
                 <div class="form-group">
                     <label for="breakevenR">保本條件滿足後的出場R數</label>
                     <input type="number" id="breakevenR" placeholder="如：0.4" step="0.1" min="0">
-                    <div class="price-type-info">停損將調整至此R數位置（0表示成本價）</div>
                 </div>
             </div>
 
@@ -259,7 +257,6 @@
 
             <div class="form-group">
                 <label><input type="checkbox" id="cancelEntryOnATR"> 啟用 ATR 收線撤單（僅未成交掛單）</label>
-                <div class="price-type-info">每根已收盤 K 線：多單掛單價低於 close − ATR × 倍數、空單高於 close ＋ ATR × 倍數時取消；沿用上方週期與 ATR 倍數。</div>
             </div>
 
             <!-- 通用TP欄位（適用於ATR/保本/移動/保本+移動模式） -->
@@ -280,15 +277,15 @@
                     </select>
                 </div>
                 <div class="form-group" id="atrThresholdGroup" hidden>
-                    <label for="atrActivationR">ATR 啟動 R</label>
-                    <input type="number" id="atrActivationR" min="0" step="any" placeholder="如：5" disabled>
+                    <div>
+                        <label for="atrActivationR">ATR 啟動 R</label>
+                        <input type="number" id="atrActivationR" min="0" step="any" placeholder="如：5" disabled>
+                    </div>
                     <label style="margin:6px 0 2px"><input type="checkbox" id="atrCloseExit" style="width:18px;height:18px;vertical-align:middle" disabled> 收盤低於 ATR 市價出場</label>
-                    <small id="atrCloseHint"></small>
                 </div>
                 <div class="form-group">
                     <label for="takeProfitR">獲利目標R數 (TP)</label>
                     <input type="number" id="takeProfitR" placeholder="如：5" step="0.1" min="0" value="0">
-                    <div class="price-type-info">依設定比例停利，非 ATR 模式可填 0 取消 TP。</div>
                 </div>
                 <div class="form-group" id="tpPercentGroup" style="display: none;">
                     <label for="takeProfitPercent">達標停利比例 (%)</label>

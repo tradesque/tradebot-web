@@ -210,6 +210,19 @@ let streamController, lastEvent = ''
 let historyRequest = 0, historyCursor = null
 const historyIds = new Set()
 
+// 只轉換舊通知的報表行，保留成交價、數量和原始紀錄。
+const reportNumber = new Intl.NumberFormat('en-US', {
+  useGrouping:false, minimumFractionDigits:2, maximumFractionDigits:2
+})
+function notificationBody(item) {
+  if (!['exit', 'pair_exit'].includes(item.kind)) return item.body
+  return item.body
+    .replace(/^手續費 (-?[\d.]+) USDT（開 [^\n]+）$/gm,
+      (_, fee) => '手續費 ' + reportNumber.format(fee) + ' USDT')
+    .replace(/^(已實現損益|淨損益) (-?[\d.]+) USDT（(?:淨 R )?(-?[\d.]+)R）$/gm,
+      (_, label, value, r) => label + ' ' + reportNumber.format(value) + ' USDT（' + reportNumber.format(r) + 'R）')
+}
+
 function addHistory(item, newest) {
   if (historyIds.has(item.id)) return
   historyIds.add(item.id)
@@ -222,7 +235,7 @@ function addHistory(item, newest) {
   const heading = document.createElement('strong')
   heading.textContent = item.title
   const body = document.createElement('small')
-  for (const line of item.body.split('\n')) {
+  for (const line of notificationBody(item).split('\n')) {
     if (body.childNodes.length) body.append('\n')
     const amount = /^(?:已實現損益|淨損益) (-?[0-9.]+) USDT/.exec(line)
     if (!amount || !Number(amount[1])) {
@@ -293,7 +306,7 @@ function showEvent(item) {
     if ($('#log-state').textContent === '尚無通知') $('#log-state').textContent = '依裝置時間顯示'
   }
   const text = document.createElement('small')
-  text.textContent = item.body
+  text.textContent = notificationBody(item)
   const alert = document.createElement('button')
   alert.dataset.kind = item.kind.replace(/^pair_/, "")
   const close = document.createElement('span')

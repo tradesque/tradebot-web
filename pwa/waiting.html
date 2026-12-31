@@ -173,7 +173,6 @@
 
         <div class="form-group">
             <label><input type="checkbox" id="cancelEntryOnATR"> 啟用 ATR 收線撤單（僅未成交掛單）</label>
-            <p>每根已收盤 K 線：多單掛單價低於 close − ATR × 倍數、空單高於 close ＋ ATR × 倍數時取消；沿用所選週期與 ATR 倍數。</p>
         </div>
 
         <div class="form-group">
@@ -255,7 +254,6 @@
                 <label for="atrActivationR">ATR 啟動 R</label>
                 <input type="number" id="atrActivationR" min="0" step="any" placeholder="如：5" disabled>
                 <label style="margin:6px 0 2px"><input type="checkbox" id="atrCloseExit" style="width:18px;height:18px;vertical-align:middle" disabled> 收盤低於 ATR 市價出場</label>
-                <small id="atrCloseHint"></small>
             </div>
             <div class="form-group">
                 <label for="takeProfitR">獲利目標R數 (TP)</label>
@@ -319,7 +317,6 @@ const atrExit = (() => {
         start.disabled = !atr;
         start.value = preferredStart === 'true' && !canWait ? 'false' : preferredStart;
         close.disabled = threshold.disabled = field('atrThresholdGroup').hidden = !atr || start.value !== 'r';
-        field('atrCloseHint').textContent = '達標前看 ' + interval() + ' 收線，多單收低、空單收高才出場。達標後觸線即出場。';
         field('tpRemainder').textContent = !(share > 0 && share <= 100) ? '停利比例須大於 0 且不超過 100%'
             : share === 100 ? '達標時全部停利' : '剩餘 ' + Number((100 - share).toFixed(8)) + '% 由 ATR 管理';
     }
@@ -339,7 +336,6 @@ const atrExit = (() => {
     start.addEventListener('change', () => { preferredStart = start.value; update(); });
     exit.addEventListener('change', update);
     percent.addEventListener('input', update);
-    if (period) period.addEventListener("change", update);
     return {closeExit, restore, update, validate, afterTP, activation,
         target: () => tp.disabled ? '0' : tp.value || '0',
         preference: () => preferredStart,

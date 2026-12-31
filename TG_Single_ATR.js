@@ -37,7 +37,6 @@ const atrExit = (() => {
         start.disabled = !atr;
         start.value = preferredStart === 'true' && !canWait ? 'false' : preferredStart;
         close.disabled = threshold.disabled = field('atrThresholdGroup').hidden = !atr || start.value !== 'r';
-        field('atrCloseHint').textContent = '達標前看 ' + interval() + ' 收線，多單收低、空單收高才出場。達標後觸線即出場。';
         field('tpRemainder').textContent = !(share > 0 && share <= 100) ? '停利比例須大於 0 且不超過 100%'
             : share === 100 ? '達標時全部停利' : '剩餘 ' + Number((100 - share).toFixed(8)) + '% 由 ATR 管理';
     }
@@ -57,7 +56,6 @@ const atrExit = (() => {
     start.addEventListener('change', () => { preferredStart = start.value; update(); });
     exit.addEventListener('change', update);
     percent.addEventListener('input', update);
-    if (period) period.addEventListener("change", update);
     return {closeExit, restore, update, validate, afterTP, activation,
         target: () => tp.disabled ? '0' : tp.value || '0',
         preference: () => preferredStart,

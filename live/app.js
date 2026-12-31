@@ -36,7 +36,7 @@ function sideBadge(direction) {
 function pnlLabel(value) {
   const label = document.createElement('b')
   label.className = value > 0 ? 'profit' : value < 0 ? 'loss' : ''
-  label.textContent = value == null ? '—' : (value > 0 ? '+' : '') + value + 'R'
+  label.textContent = value == null ? '—' : (value > 0 ? '+' : '') + Number(value).toFixed(2) + 'R'
   return label
 }
 

@@ -191,7 +191,6 @@
                 <label for="atrActivationR">ATR 啟動 R</label>
                 <input type="number" id="atrActivationR" min="0" step="any" placeholder="如：5" disabled>
                 <label style="margin:6px 0 2px"><input type="checkbox" id="atrCloseExit" style="width:18px;height:18px;vertical-align:middle" disabled> 收盤低於 ATR 市價出場</label>
-                <small id="atrCloseHint"></small>
             </div>
             <div class="form-group">
                 <label for="takeProfitR_atr">獲利目標R數 (TP)</label>
@@ -236,12 +235,10 @@
                 <div class="form-group">
                     <label for="breakevenActivationR">保本啟動R數</label>
                     <input type="number" id="breakevenActivationR" placeholder="如：2" step="0.1" min="0.1">
-                    <div class="price-type-info">達到此R數時觸發保本停損調整</div>
                 </div>
                 <div class="form-group">
                     <label for="breakevenR">保本R數</label>
                     <input type="number" id="breakevenR" placeholder="如：0.4" step="0.1" min="0">
-                    <div class="price-type-info">停損將調整至此R數位置（0表示成本價）</div>
                 </div>
             </div>
 
@@ -345,7 +342,7 @@
             document.getElementById('atrPeriod').textContent = orderData.period;
             document.getElementById('enableScaling').textContent = (orderData.enableScaling === 'true' || orderData.enableScaling === 'True') ? '已啟用' : '未啟用';
             const profit = document.getElementById('realizedProfit');
-            profit.textContent = orderData.realizedProfit === '' ? '—' : `$${orderData.realizedProfit}`;
+            profit.textContent = orderData.realizedProfit === '' ? '—' : `$${Number(orderData.realizedProfit).toFixed(2)}`;
             if (orderData.realizedProfit > 0) profit.classList.add('profit');
             if (orderData.realizedProfit < 0) profit.classList.add('loss');
 

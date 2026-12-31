@@ -13,7 +13,7 @@ self.addEventListener('fetch', event => {
 self.addEventListener('push', event => {
   const {id, title, body} = event.data.json()
   event.waitUntil(self.registration.showNotification(title, {
-    body, tag:id, icon:'./icon-192.png'
+    body, tag:id, icon:'./icon-192.png?v=20261231'
   }))
 })
 
